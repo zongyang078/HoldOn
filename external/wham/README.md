@@ -37,7 +37,13 @@ new segment, and segments shorter than 30 frames are dropped (as in WHAM).
 
 ## Colab
 
-Use a copy of the official WHAM demo notebook (it installs WHAM and downloads SMPL and the checkpoints;
+**All 22 videos:** open [`wham_colab.ipynb`](wham_colab.ipynb) in Colab (T4) and run its cells in order. It
+installs WHAM in the same environment as the first WHAM files (WHAM commit `2b54f77`, torch 1.11 + CUDA 11.3,
+mkl 2023.2.0, mmcv 1.3.9 built without build isolation, no DPVO), asks for your own SMPL / SMPLify account,
+finds the team folder on Drive, smoke-tests one video and writes all 22 into
+`data/interim/wham/wham-vitposebox_<date>/` on the Drive, resuming after a disconnect.
+
+The cells below are the manual equivalent. Use a copy of the official WHAM demo notebook (it installs WHAM and downloads SMPL and the checkpoints;
 enter your own SMPL account there, never in code). Pick a **T4 GPU** runtime, run its install and
 download cells, then add these cells at the end and run them in order.
 

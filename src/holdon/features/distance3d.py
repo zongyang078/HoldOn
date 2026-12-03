@@ -13,6 +13,20 @@ Model (recorded in each version's MANIFEST):
 - **Distance:** Euclidean distance from a vertex to that quadrilateral. Points behind the wall plane
   (seen from the camera) count as being at the wall, so the distance is 0 when a vertex is inside the
   hold's outline at or behind the wall.
+
+**Depth anchoring.** WHAM's absolute depth is biased: on The Way Up it places the body 0.3-0.6 m
+behind the wall plane, so the limbs land on holds above the touched ones. Scaling a frame's body about
+the camera centre (``X -> s X``) keeps every 2D projection and WHAM's relative depths (up to the factor
+``s``); only the absolute depth changes. ``anchor_scales`` picks ``s`` per frame:
+
+- ``"torso"`` (used, ``configs/track3.yaml``): the pelvis is placed ``offset_m`` (0.20 m) in front of
+  the wall plane.
+- ``"limbs"``: the ``k``-th closest limb to the wall is placed ``offset_m`` in front of it (label-free
+  alternative; weaker on The Way Up because WHAM tends to put the hands behind the torso's plane).
+- ``"none"``: WHAM's depth unchanged.
+
+The scales can be median-filtered over ``smooth_frames`` inside each run of valid frames (no gain on
+The Way Up). Comparison: ``scripts/check_depth_anchor.py`` → ``results/tables/track3_depth_anchor.md``.
 """
 
 from __future__ import annotations
@@ -42,6 +56,7 @@ class WhamOutput:
     valid: np.ndarray  # (T,) bool
     limb_points: dict[str, np.ndarray]  # limb -> (T, V_limb, 3) camera frame, metres, NaN if not valid
     reproj_err_px: np.ndarray  # (T,)
+    joints: np.ndarray | None = None  # (T, 24, 3) SMPL joints, camera frame, metres (joint 0 = pelvis)
 
     @property
     def num_frames(self) -> int:
@@ -69,7 +84,83 @@ def load_wham(path: str | Path) -> WhamOutput:
             valid=d["valid"].astype(bool),
             limb_points=points,
             reproj_err_px=d["reproj_err_px"].astype(np.float32),
+            joints=d["joints"].astype(np.float64) if "joints" in d else None,
         )
+
+
+# --------------------------------------------------------------------------- depth anchoring
+
+ANCHOR_METHODS = ("none", "limbs", "torso")
+PELVIS = 0  # SMPL joint index
+
+
+def _scale_for_offset(depth_along_normal: np.ndarray, pose: WallPose, offset_m: float) -> np.ndarray:
+    """Scale ``s`` that moves a camera-frame point with ``side * (n . X) = depth_along_normal`` to
+    ``offset_m`` in front of the wall (``n`` = wall normal in the camera frame)."""
+    n, side = pose.R[:, 2], pose.camera_side()
+    # wall z of s X is s (n . X) - n . t; on the camera side its sign is ``side``.
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return (offset_m + side * float(n @ pose.t)) / depth_along_normal
+
+
+def _median_filter_runs(values: np.ndarray, size: int) -> np.ndarray:
+    """Median filter of width ``size`` (odd) applied separately to each run of finite values."""
+    out = values.copy()
+    if size <= 1:
+        return out
+    half = size // 2
+    finite = np.isfinite(values)
+    idx = np.flatnonzero(finite)
+    if not len(idx):
+        return out
+    breaks = np.flatnonzero(np.diff(idx) > 1)
+    for run in np.split(idx, breaks + 1):
+        seg = values[run]
+        padded = np.pad(seg, half, mode="edge")
+        win = np.lib.stride_tricks.sliding_window_view(padded, size)
+        out[run] = np.median(win, axis=1)
+    return out
+
+
+def anchor_scales(wham: WhamOutput, pose: WallPose, method: str = "torso", offset_m: float = 0.2,
+                  k: int = 3, smooth_frames: int = 1) -> np.ndarray:
+    """(T,) per-frame body scale about the camera centre that anchors WHAM's depth to the wall.
+
+    See the module docstring. ``s = 1`` for ``method="none"``; NaN where WHAM has no body.
+    """
+    if method not in ANCHOR_METHODS:
+        raise ValueError(f"anchor method {method!r}, expected one of {ANCHOR_METHODS}")
+    t_len = wham.num_frames
+    if method == "none":
+        return np.where(wham.valid, 1.0, np.nan)
+    n, side = pose.R[:, 2], pose.camera_side()
+    if method == "torso":
+        if wham.joints is None:
+            raise ValueError(f"{wham.video_id}: torso anchoring needs the SMPL joints")
+        depth = side * (wham.joints[:, PELVIS] @ n)  # (T,)
+    else:
+        if not 1 <= k <= len(LIMBS):
+            raise ValueError(f"k must be in 1..{len(LIMBS)}, got {k}")
+        # For s > 0 the order of points by wall z does not depend on s, so the k-th closest limb
+        # (closest vertex per limb) can be found before scaling.
+        per_limb = np.stack([np.min(side * (wham.limb_points[l] @ n), axis=1) for l in LIMBS], axis=1)
+        depth = np.sort(per_limb, axis=1)[:, k - 1]  # NaN rows stay NaN
+    s = _scale_for_offset(depth, pose, offset_m)
+    s = np.where(wham.valid & np.isfinite(s) & (s > 0), s, np.nan)
+    assert s.shape == (t_len,)
+    return _median_filter_runs(s, smooth_frames)
+
+
+def scale_wham(wham: WhamOutput, scales: np.ndarray) -> WhamOutput:
+    """WHAM output with every frame's body scaled about the camera centre by ``scales`` (T,)."""
+    f = scales[:, None, None]
+    return WhamOutput(
+        video_id=wham.video_id, focal_length=wham.focal_length, width=wham.width, height=wham.height,
+        valid=wham.valid & np.isfinite(scales),
+        limb_points={l: p * f for l, p in wham.limb_points.items()},
+        reproj_err_px=wham.reproj_err_px,
+        joints=None if wham.joints is None else wham.joints * f,
+    )
 
 
 def hold_polygons(holds: Sequence[Hold], img_to_wall: np.ndarray) -> np.ndarray:
@@ -113,19 +204,91 @@ def limb_hold_distance(points_wall: np.ndarray, polygons: np.ndarray, side: floa
     return out
 
 
-def compute_distance3d(wham: WhamOutput, pose: WallPose, holds: Sequence[Hold]) -> np.ndarray:
-    """(T, 4, H) limb-to-hold distances in metres for one video (NaN where WHAM has no body)."""
+def rays_to_wall(points_cam: np.ndarray, pose: WallPose) -> np.ndarray:
+    """Move every camera-frame point along its viewing ray onto the wall plane (the 2.5D fallback)."""
+    n = pose.R[:, 2]
+    with np.errstate(invalid="ignore", divide="ignore"):
+        s = float(n @ pose.t) / (points_cam @ n)
+    return points_cam * s[..., None]
+
+
+def compute_distance3d(wham: WhamOutput, pose: WallPose, holds: Sequence[Hold], method: str = "3d",
+                       anchor: dict | None = None) -> np.ndarray:
+    """(T, 4, H) limb-to-hold distances in metres for one video (NaN where WHAM has no body).
+
+    ``method="3d"``: WHAM's body, first depth-anchored with ``anchor_scales(**anchor)`` if ``anchor`` is
+    given. ``method="2.5d"``: every limb vertex is moved along its viewing ray onto the wall, so only its
+    2D projection counts (in-plane distance).
+    """
     if abs(pose.K[0, 0] - wham.focal_length) > 0.5:
         raise ValueError(
             f"{wham.video_id}: WHAM ran with focal {wham.focal_length:.1f} px, wall pose uses "
             f"{pose.K[0, 0]:.1f} px; rerun one of them so both use the same camera"
         )
+    if method not in ("3d", "2.5d"):
+        raise ValueError(f"method {method!r}, expected '3d' or '2.5d'")
+    if method == "3d" and anchor:
+        wham = scale_wham(wham, anchor_scales(wham, pose, **anchor))
     polygons = hold_polygons(holds, image_to_wall_homography(pose))
     side = pose.camera_side()
-    dist = np.stack(
-        [limb_hold_distance(pose.cam_to_wall(wham.limb_points[limb]), polygons, side) for limb in LIMBS], axis=1
+    dist = []
+    for limb in LIMBS:
+        pts = wham.limb_points[limb]
+        if method == "2.5d":
+            pts = rays_to_wall(pts, pose)
+        dist.append(limb_hold_distance(pose.cam_to_wall(pts), polygons, side))
+    return np.stack(dist, axis=1).astype(np.float32)
+
+
+@dataclass(frozen=True)
+class ContactCheck:
+    """How well per-frame distances pick the labelled hold (a sanity check, not the Track 3 score)."""
+
+    frames: int  # labelled limb-frames with a hold (not ``w``) and a distance
+    nearest_acc: float  # share of them whose nearest hold is the labelled one
+    median_dist_m: float  # median distance to the labelled hold
+    thresholds: np.ndarray  # (N,) metres
+    f1: np.ndarray  # (N,) frame-level F1 of "nearest hold if within threshold" per threshold
+
+
+def labelled_hold_matrix(events, num_frames: int) -> np.ndarray:
+    """(T, 4) labelled hold index per frame and limb: -1 none, -2 pushing on the wall (``w``)."""
+    gt = np.full((num_frames, len(LIMBS)), -1, dtype=np.int64)
+    for ev in events:
+        e = getattr(ev, "event", ev)
+        gt[e.start_frame:e.end_frame + 1, LIMBS.index(e.limb)] = -2 if e.hold_id == "w" else int(e.hold_id)
+    return gt
+
+
+def contact_check(dist: np.ndarray, gt: np.ndarray,
+                  thresholds: np.ndarray = np.round(np.arange(0.0, 0.605, 0.01), 2)) -> ContactCheck:
+    """Compare distances (T, 4, H) with labelled holds (T, 4) from ``labelled_hold_matrix``.
+
+    Frame-level rule per limb: the nearest hold is in contact if its distance is within the threshold.
+    A frame counts as a true positive only with the labelled hold; ``w`` frames and frames without a
+    distance are skipped.
+    """
+    known = ~np.isnan(dist).all(-1)
+    use = known & (gt != -2)
+    d = np.where(np.isnan(dist), np.inf, dist)
+    nearest, dmin = d.argmin(-1), d.min(-1)
+    contact = use & (gt >= 0)
+    d_lab = np.take_along_axis(d, np.maximum(gt, 0)[..., None], -1)[..., 0][contact]
+    f1 = np.empty(len(thresholds))
+    for i, thr in enumerate(thresholds):
+        pred = np.where(dmin <= thr, nearest, -1)
+        tp = (use & (pred >= 0) & (pred == gt)).sum()
+        fp = (use & (pred >= 0) & (pred != gt)).sum()
+        fn = (contact & (pred != gt)).sum()
+        f1[i] = 2 * tp / max(2 * tp + fp + fn, 1)
+    n = int(contact.sum())
+    return ContactCheck(
+        frames=n,
+        nearest_acc=float((nearest[contact] == gt[contact]).mean()) if n else float("nan"),
+        median_dist_m=float(np.median(d_lab)) if n else float("nan"),
+        thresholds=np.asarray(thresholds, dtype=np.float64),
+        f1=f1,
     )
-    return dist.astype(np.float32)
 
 
 def write_distance3d(path: str | Path, video_id: str, dist: np.ndarray, hold_ids: Sequence[str],

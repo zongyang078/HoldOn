@@ -62,8 +62,9 @@ Download files to your disk; do not point `data/` at a synced Drive folder (slow
   `configs/track2.yaml` until distance files exist.
 - **3D line:** WHAM runs on the 2D line's ViTPose climber keypoints (`external/wham/run_wham.py`, Colab);
   wall pose (`holdon.preprocessing.homography`) and distance files (interfaces §6, `scripts/make_distance3d.py`).
-  `versions.distance3d` in `configs/paths.yaml` stays `null` until the depth bias is fixed
-  ([phase2_results §9.6](docs/phase2_results.md)); then Track 2 can add 3D features.
+  The depth bias ([phase2_results §9.6](docs/phase2_results.md)) is fixed by depth anchoring
+  (`depth_anchor` in `configs/track3.yaml`); `versions.distance3d` in `configs/paths.yaml` is set once WHAM
+  has run on all 22 videos, then Track 2 can add 3D features.
 
 ## Repository layout
 
@@ -115,6 +116,7 @@ them as needed.
 | Track 2 v1, SVM on 2D overlap + stillness (CPU, ~3 min) | `python3 scripts/run_track2.py` | `results/track2/rtmw-x-384_2026-11-18_v1/metrics.md` |
 | Track 3 wall pose and focal length | `python3 scripts/wall_pose.py` | `results/tables/track3_wall_pose.md` |
 | Track 3 distance files (after WHAM on Colab, see [external/wham/README.md](external/wham/README.md)) | `python3 scripts/make_distance3d.py --wham-dir data/interim/wham/<version>` | `data/processed/distance3d/wham3d_<date>/` |
+| Track 3 depth-anchoring comparison (WHAM depth, 2.5D, torso / limb anchors) | `python3 scripts/check_depth_anchor.py --wham-dir data/interim/wham/<version>` | `results/tables/track3_depth_anchor.md` |
 
 ## Known issues
 
@@ -123,7 +125,11 @@ them as needed.
   `homography_mat` is wrong away from the four points. Track 1 and Track 2 do not use it; the 3D line repairs
   the order before computing the wall pose.
 - WHAM's absolute depth places the body 0.3–0.6 m behind the wall plane (`p3_orange`, `p8_orange`), so the
-  first 3D distances pick a hold above the labelled one; the depth must be anchored to the wall before Track 3 or Track 2 uses them.
+  Phase 2 distances picked a hold above the labelled one. Fixed by depth anchoring (`configs/track3.yaml` →
+  `depth_anchor`): each frame's body is scaled about the camera centre so the pelvis lies 0.20 m in front of
+  the wall; the labelled hold becomes the nearest one in 79–88% of contact frames instead of 11–19%
+  ([results/tables/track3_depth_anchor.md](results/tables/track3_depth_anchor.md)). The 0.20 m offset was
+  chosen on two videos; re-check it on all 22 with `scripts/check_depth_anchor.py`.
 - `tests/data/test_archive.py::test_check_layout` fails on Windows only (path separator); all other tests pass there.
 - SMPL files (needed by WHAM) are licensed per person: whoever runs WHAM registers at smpl.is.tue.mpg.de.
   No other model needs an account; pose weights download automatically.

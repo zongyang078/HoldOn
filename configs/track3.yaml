@@ -5,6 +5,15 @@
 focal_length_px: 590
 fallback_2p5d: false         # true = distances in the wall plane (method "2.5d" in docs/interfaces.md)
 
+# WHAM's absolute depth puts the body 0.3-0.6 m behind the wall. Each frame's body is scaled about the
+# camera centre (2D projections unchanged) so that the anchor lies offset_m in front of the wall plane
+# (holdon.features.distance3d.anchor_scales; results/tables/track3_depth_anchor.md).
+depth_anchor:
+  method: torso              # torso (pelvis) | limbs (k-th closest limb) | none
+  offset_m: 0.20             # plateau 0.18-0.25 m on p3_orange / p8_orange
+  k: 3                       # limbs method only
+  smooth_frames: 1           # median filter on the per-frame scale (1 = off; no gain observed)
+
 # Contact rule applied to the distance files (holdon.models.rules.events_from_distances),
 # same structure as Track 1 so the tracks are comparable. Tune on LOPO training folds only.
 distance_threshold_m: 0.05

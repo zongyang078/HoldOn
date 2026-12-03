@@ -131,7 +131,13 @@ per person (smpl.is.tue.mpg.de): never commit or share them; the stored vertex p
 ```bash
 python3 scripts/wall_pose.py      # focal length + wall pose report -> results/tables/track3_wall_pose.md
 python3 scripts/make_distance3d.py --wham-dir data/interim/wham/wham-vitposebox_<date>
+python3 scripts/check_depth_anchor.py --wham-dir data/interim/wham/wham-vitposebox_<date>   # optional check
 ```
+
+**Depth anchoring.** WHAM's absolute depth puts the body 0.3–0.6 m behind the wall, so raw distances
+pick holds above the touched ones. `make_distance3d.py` therefore scales each frame's body about the
+camera centre (every 2D projection unchanged) so that the pelvis lies `depth_anchor.offset_m` (0.20 m)
+in front of the wall plane (`configs/track3.yaml`). The WHAM files themselves stay unchanged.
 
 In Colab, after cell 4 (base environment, our package):
 

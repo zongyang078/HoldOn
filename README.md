@@ -18,6 +18,12 @@ pose for all 22 videos and distance code merged; the first distance files (2 vid
 numbers follow in Phase 3. Details: [docs/phase2_results.md](docs/phase2_results.md),
 report: [docs/phase2_report.md](docs/phase2_report.md).
 
+**Track 3** (Phase 3, same protocol): macro F1 0.831 / 0.729 at tIoU > 0 / ≥ 0.5 (hands 0.799, feet 0.866 at
+tIoU > 0), below Track 1 but with higher frame recall on occluded hand contacts (0.820 vs 0.779) and only 10
+predicted contacts while the limb touches nothing; most errors pick a neighbouring hold or miss the timing
+([results/tables/track3_wham3d_2026-12-03_rule.md](results/tables/track3_wham3d_2026-12-03_rule.md),
+[errors](results/tables/track3_wham3d_2026-12-03_rule_errors.md)).
+
 Background and plan: [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md).
 **How the lines connect (formats, APIs, versions): [docs/interfaces.md](docs/interfaces.md).**
 
@@ -43,6 +49,10 @@ python3 scripts/tune_track1.py                         # LOPO-tuned metrics → 
 
 # 5. Track 2 v1 (needs steps 2 and 3; CPU, about 3 min)
 python3 scripts/run_track2.py                          # → results/track2/<run>/metrics.md
+
+# 6. Track 3 (needs step 2 and the distance files named in configs/paths.yaml → versions.distance3d,
+#    downloaded from HoldOn/data/processed/distance3d/ on the Drive into data/processed/distance3d/)
+python3 scripts/run_track3.py                          # → results/track3/<run>/metrics.md, errors.md
 ```
 
 Drive: [data/](https://drive.google.com/drive/folders/14LDiwWxDYSHDEanNLgf-o8uWpW3GYr23) ·
@@ -64,8 +74,10 @@ Download files to your disk; do not point `data/` at a synced Drive folder (slow
   `configs/track2.yaml` until distance files exist.
 - **3D line:** WHAM runs on the 2D line's ViTPose climber keypoints (`external/wham/run_wham.py`, Colab);
   wall pose (`holdon.preprocessing.homography`) and distance files (interfaces §6, `scripts/make_distance3d.py`).
-  `versions.distance3d` in `configs/paths.yaml` stays `null` until the depth bias is fixed
-  ([phase2_results §9.6](docs/phase2_results.md)); then Track 2 can add 3D features.
+  The depth bias ([phase2_results §9.6](docs/phase2_results.md)) is fixed by depth anchoring
+  (`depth_anchor` in `configs/track3.yaml`). WHAM has run on all 22 videos (`wham-vitposebox_2026-12-03`);
+  the distance files `wham3d_2026-12-03` are on the Drive and set in `versions.distance3d`, so Track 2 can
+  add 3D features.
 
 ## Repository layout
 
@@ -74,14 +86,14 @@ Download files to your disk; do not point `data/` at a synced Drive folder (slow
 | `src/holdon/data/` | The Way Up loader, video I/O, pose / distance file readers, LOPO splits | done |
 | `src/holdon/preprocessing/` | keypoint smoothing (done); homography / wall pose from the bolt holes (done) | done |
 | `src/holdon/features/` | 2D keypoint-to-hold distances, candidate holds, keypoint stillness, Track 2 feature tables (done); 3D limb-to-hold distances (done) | done |
-| `src/holdon/models/` | contact rules + event decoding (done, shared by all tracks), Track 1 tuning, Track 2 SVM (done); GRU / 1D-CNN, hold detection | partly |
+| `src/holdon/models/` | contact rules + event decoding (done, shared by all tracks), Track 1 tuning, Track 2 SVM, Track 3 rule on 3D distances + error breakdown (done); GRU / 1D-CNN, hold detection | partly |
 | `src/holdon/evaluation/` | event matching, P / R / F1, breakdowns (hands/feet, route, occlusion, experience), report tables (done); ablation | partly |
 | `src/holdon/training/` | Track 2 LOPO training with inner-fold decoding tuning (done); windows for GRU | partly |
 | `src/holdon/visualization/` | timelines, frame overlays, per-limb status band for the demo videos | done |
 | `src/holdon/events.py` | shared contact-event format | done |
 | `scripts/` | thin command-line entry points (logic stays in `src/holdon/`): data install, pose checks, Track 1 tuning and figures, demo videos, evaluation, Track 2 | — |
 | `external/pose2d/` | 2D pose export, separate environment ([README](external/pose2d/README.md)) | done |
-| `external/wham/` | WHAM, separate environment ([README](external/wham/README.md)); runner on the 2D line's climber keypoints (done); depth anchoring to the wall | in progress |
+| `external/wham/` | WHAM, separate environment ([README](external/wham/README.md)); runner on the 2D line's climber keypoints and Colab notebook for all 22 videos (done); depth anchoring to the wall (done) | done |
 | `configs/` | paths, official data versions, per-track hyperparameters (YAML) | — |
 | `docs/` | [interfaces](docs/interfaces.md), [dataset schema](docs/dataset_schema.md), [pose format](docs/pose2d_format.md), [events](docs/event_format.md), [evaluation](docs/evaluation_protocol.md) | — |
 
@@ -124,6 +136,9 @@ them as needed.
 | Track 2 v1, SVM on 2D overlap + stillness (CPU, ~3 min) | `python3 scripts/run_track2.py` | `results/track2/rtmw-x-384_2026-11-18_v1/metrics.md` |
 | Track 3 wall pose and focal length | `python3 scripts/wall_pose.py` | `results/tables/track3_wall_pose.md` |
 | Track 3 distance files (after WHAM on Colab, see [external/wham/README.md](external/wham/README.md)) | `python3 scripts/make_distance3d.py --wham-dir data/interim/wham/<version>` | `data/processed/distance3d/wham3d_<date>/` |
+| Track 3, 3D distance rule (LOPO-tuned) | `python3 scripts/run_track3.py` | `results/track3/wham3d_2026-12-03_rule/metrics.md`, `errors.md` |
+| Track 3 Kilter board pose (iPhone focal length, main panel + kicker planes) | `python3 scripts/kilter_wall_pose.py` (needs `data/raw/kilter/annotations/`) | `results/tables/track3_kilter_wall_pose.md` |
+| Track 3 depth-anchoring comparison (WHAM depth, 2.5D, torso / limb anchors) | `python3 scripts/check_depth_anchor.py --wham-dir data/interim/wham/<version>` | `results/tables/track3_depth_anchor.md` |
 
 ## Known issues
 
@@ -131,8 +146,18 @@ them as needed.
 - 20 of the 22 `*_bolt_holes.json` files list the two top bolt holes in swapped order, so their stored
   `homography_mat` is wrong away from the four points. Track 1 and Track 2 do not use it; the 3D line repairs
   the order before computing the wall pose.
-- WHAM's absolute depth places the body 0.3–0.6 m behind the wall plane (`p3_orange`, `p8_orange`), so the
-  first 3D distances pick a hold above the labelled one; the depth must be anchored to the wall before Track 3 or Track 2 uses them.
+- WHAM's absolute depth places the body 0.3–0.6 m behind the wall plane (median body scale 0.69–0.84 on all
+  22 videos), so the Phase 2 distances picked a hold above the labelled one. Fixed by depth anchoring
+  (`configs/track3.yaml` → `depth_anchor`): each frame's body is scaled about the camera centre so the pelvis
+  lies 0.20 m in front of the wall. On all 22 videos the labelled hold becomes the nearest one in 88.4% of
+  contact frames on average (69–98% per video) instead of 11–30%; held-out frame F1 0.81 vs 0.17 for WHAM's
+  depth, 0.75 for the 2.5D fallback and 0.77 for limb anchoring. Every LOPO fold picks 0.20 m
+  ([results/tables/track3_depth_anchor.md](results/tables/track3_depth_anchor.md)).
+- Track 3 is weaker on the orange route (event F1 0.800 vs 0.863 on green at tIoU > 0; labelled hold
+  nearest in 83.1% of contact frames vs 93.7%). The orange route has more, smaller and closer holds
+  (31 vs 22 per video, nearest other hold 51 vs 74 px), so a few centimetres of 3D error land on a
+  neighbouring hold: 96 of the 124 wrong-hold false positives are on orange
+  ([errors](results/tables/track3_wham3d_2026-12-03_rule_errors.md)).
 - `tests/data/test_archive.py::test_check_layout` fails on Windows only (path separator); all other tests pass there.
 - SMPL files (needed by WHAM) are licensed per person: whoever runs WHAM registers at smpl.is.tue.mpg.de.
   No other model needs an account; pose weights download automatically.

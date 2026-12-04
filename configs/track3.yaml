@@ -3,11 +3,35 @@
 # (scripts/wall_pose.py, results/tables/track3_wall_pose.md); principal point = image centre.
 # WHAM must run with the same value (external/wham/run_wham.py reads it from here).
 focal_length_px: 590
-fallback_2p5d: false         # true = distances in the wall plane (method "2.5d" in docs/interfaces.md)
+kilter:                      # self-recorded Kilter clips (iPhone, 1080x1920): another camera
+  focal_length_px: null      # from scripts/kilter_wall_pose.py; pass to run_wham.py --focal
+fallback_2p5d: false        # true = distances in the wall plane (method "2.5d" in docs/interfaces.md)
 
-# Contact rule applied to the distance files (holdon.models.rules.events_from_distances),
-# same structure as Track 1 so the tracks are comparable. Tune on LOPO training folds only.
-distance_threshold_m: 0.05
-assign: nearest
-min_duration_s: 0.5
-merge_gap_frames: 2
+# WHAM's absolute depth puts the body 0.3-0.6 m behind the wall. Each frame's body is scaled about the
+# camera centre (2D projections unchanged) so that the anchor lies offset_m in front of the wall plane
+# (holdon.features.distance3d.anchor_scales; results/tables/track3_depth_anchor.md).
+depth_anchor:
+  method: torso              # torso (pelvis) | limbs (k-th closest limb) | none
+  offset_m: 0.20             # plateau 0.18-0.25 m on p3_orange / p8_orange
+  k: 3                       # limbs method only
+  smooth_frames: 1           # median filter on the per-frame scale (1 = off; no gain observed)
+
+# Contact rule applied to the distance files (holdon.models.rules.track3_events), same structure as
+# Track 1 so the tracks are comparable. scripts/run_track3.py -> results/track3/<distance_version>_<run_name>/
+distance_version: null       # null = paths.yaml versions.distance3d
+run_name: rule
+distance_threshold_m: 0.05   # contact if the closest limb vertex is within this of the hold (metres)
+assign: nearest              # nearest: one hold per limb and frame | all: every hold within the threshold
+min_duration_s: 0.5          # The Way Up rule: contact must last at least 0.5 s
+merge_gap_frames: 2          # merge contact runs separated by at most this many frames before the duration check
+smoothing_frames: 1          # running median of the distances over time (odd; 1 = off)
+
+# LOPO tuning: every combination is scored on the training participants of each fold; the best one
+# is applied to the held-out participant (as Track 1).
+tuning:
+  objective: mean_f1         # mean F1 over the tIoU thresholds in configs/eval.yaml, or f1@0.5
+  grid:                      # widened until the chosen values lay inside the grid
+    distance_threshold_m: [0.05, 0.08, 0.11, 0.15, 0.20]
+    min_duration_s: [1.0, 1.6, 2.0, 2.5]
+    merge_gap_frames: [25, 40, 60, 90, 120]
+    smoothing_frames: [1, 5, 9]

@@ -37,7 +37,13 @@ new segment, and segments shorter than 30 frames are dropped (as in WHAM).
 
 ## Colab
 
-Use a copy of the official WHAM demo notebook (it installs WHAM and downloads SMPL and the checkpoints;
+**All 22 videos:** open [`wham_colab.ipynb`](wham_colab.ipynb) in Colab (T4) and run its cells in order. It
+installs WHAM in the same environment as the first WHAM files (WHAM commit `2b54f77`, torch 1.11 + CUDA 11.3,
+mkl 2023.2.0, mmcv 1.3.9 built without build isolation, no DPVO), asks for your own SMPL / SMPLify account,
+finds the team folder on Drive, smoke-tests one video and writes all 22 into
+`data/interim/wham/wham-vitposebox_<date>/` on the Drive, resuming after a disconnect.
+
+The cells below are the manual equivalent. Use a copy of the official WHAM demo notebook (it installs WHAM and downloads SMPL and the checkpoints;
 enter your own SMPL account there, never in code). Pick a **T4 GPU** runtime, run its install and
 download cells, then add these cells at the end and run them in order.
 
@@ -131,7 +137,25 @@ per person (smpl.is.tue.mpg.de): never commit or share them; the stored vertex p
 ```bash
 python3 scripts/wall_pose.py      # focal length + wall pose report -> results/tables/track3_wall_pose.md
 python3 scripts/make_distance3d.py --wham-dir data/interim/wham/wham-vitposebox_<date>
+python3 scripts/check_depth_anchor.py --wham-dir data/interim/wham/wham-vitposebox_<date>   # optional check
 ```
+
+**Depth anchoring.** WHAM's absolute depth puts the body 0.3–0.6 m behind the wall, so raw distances
+pick holds above the touched ones. `make_distance3d.py` therefore scales each frame's body about the
+camera centre (every 2D projection unchanged) so that the pelvis lies `depth_anchor.offset_m` (0.20 m)
+in front of the wall plane (`configs/track3.yaml`). The WHAM files themselves stay unchanged. On all 22
+videos every leave-one-participant-out fold picks 0.20 m, with held-out frame F1 0.81
+([results/tables/track3_depth_anchor.md](../../results/tables/track3_depth_anchor.md)).
+
+**Kilter clips.** `run_wham.py --clips-dir data/raw/kilter/clips --pose-dir <Kilter ViTPose version>
+--focal <kilter.focal_length_px> --name wham-kilter` runs on `<clip_id>.mp4` instead of The Way Up (empty-board
+clips `e_*` and clips without a pose file are skipped). The iPhone is another camera: its focal length comes
+from the board corners (`scripts/kilter_wall_pose.py`), and the board is two planes (main panel and kicker),
+handled by `holdon.features.distance3d.compute_distance3d_planes`.
+
+**Current versions:** WHAM `wham-vitposebox_2026-12-03` (22 videos, made with `wham_colab.ipynb`), distance
+files `wham3d_2026-12-03` (`versions.distance3d`). `wham-vitposebox_2026-11-24` and `wham3d_2026-12-02` are
+2-video test versions.
 
 In Colab, after cell 4 (base environment, our package):
 

@@ -1,8 +1,8 @@
-"""Run 2D pose estimation on The Way Up processed videos and export one ``.npz`` per video.
+"""Run 2D pose estimation on The Way Up or Kilter videos and export one ``.npz`` per video.
 
 Runs in the separate pose environment (see README.md), not in the main holdon environment,
 and deliberately does not import ``holdon``. The output format is documented in
-``docs/pose2d_format.md`` and read by ``holdon.data.external.load_pose2d``.
+``docs/interfaces.md §3`` and read by ``holdon.data.external.load_pose2d``.
 
 Pipeline per frame: YOLOX person detection (rtmlib) -> pick the climber's box (on the route, tracked
 over time; see select_climber) -> pose model on that single box. Both backends share the same
@@ -12,15 +12,22 @@ Backends:
     rtmw     RTMW whole-body (133 COCO-WholeBody keypoints incl. fingertips and toes), via rtmlib.
     vitpose  ViTPose / ViTPose++ (17 COCO keypoints), via HuggingFace transformers.
 
+Datasets:
+    wayup    data/raw/wayup/<recording>/<route>.mp4, output folder <model>_<date>
+    kilter   data/raw/kilter/clips/<clip_id>.mp4 for the manifest's climbs (``exclude = yes`` skipped),
+             output folder <model>-kilter_<date> (docs/interfaces.md §6a)
+
 Usage:
     python3 external/pose2d/run_pose2d.py --model rtmw --device cuda
     python3 external/pose2d/run_pose2d.py --model vitpose --device cuda
+    python3 external/pose2d/run_pose2d.py --model rtmw --dataset kilter --device cuda
     python3 external/pose2d/run_pose2d.py --model rtmw --only p1_green --max-frames 50   # smoke test
 """
 
 from __future__ import annotations
 
 import argparse
+import csv
 import datetime as dt
 import json
 import logging
@@ -246,7 +253,7 @@ def process_video(
             bbox[index] = previous
         index += 1
         if index % 500 == 0:
-            logging.info("  %s: %d/%d frames (%.1f fps)", video.parent.name, index, n, index / (time.time() - t0))
+            logging.info("  %s: %d/%d frames (%.1f fps)", video, index, n, index / (time.time() - t0))
     cap.release()
     if index < n:
         logging.warning("%s: only %d of %d frames decodable; truncating", video, index, n)
@@ -267,16 +274,38 @@ def process_video(
     }
 
 
-def list_videos(root: Path, only: set[str] | None) -> list[tuple[str, Path]]:
-    """Return ``(video_id, video path)`` for every processed video under the dataset root."""
+def list_videos(root: Path, only: set[str] | None) -> list[tuple[str, Path, Path]]:
+    """Return ``(video_id, video path, route annotation path)`` for every The Way Up processed video."""
     out = []
     for rec in sorted(p.name for p in root.iterdir() if p.is_dir() and RECORDING_RE.fullmatch(p.name)):
         for route in ROUTES:
             vid = f"{rec}_{route}"
             path = root / rec / f"{route}.mp4"
             if path.exists() and (only is None or vid in only):
-                out.append((vid, path))
+                out.append((vid, path, root / rec / f"{route}_routeAnnotation.json"))
     return out
+
+
+def list_kilter_videos(root: Path, only: set[str] | None) -> list[tuple[str, Path, Path]]:
+    """Return ``(clip_id, clip path, route annotation path)`` for every Kilter climb in ``manifest.csv``.
+
+    Empty-board clips and rows with ``exclude = yes`` are skipped (docs/dataset_schema.md "Kilter").
+    Reads the manifest with the csv module because this script must not import ``holdon``.
+    """
+    out = []
+    with (root / "manifest.csv").open(newline="") as f:
+        for row in csv.DictReader(f):
+            if row["kind"] != "climb" or (row.get("exclude") or "").strip().lower() == "yes":
+                continue
+            clip_id = row["clip_id"]
+            path = root / "clips" / f"{clip_id}.mp4"
+            if only is not None and clip_id not in only:
+                continue
+            if not path.exists():
+                logging.warning("%s: clip %s missing, skipped", clip_id, path)
+                continue
+            out.append((clip_id, path, root / "annotations" / f"{row['route']}_routeAnnotation.json"))
+    return sorted(out)
 
 
 def write_manifest(out_dir: Path, args: argparse.Namespace, tag: str) -> None:
@@ -309,13 +338,13 @@ def write_manifest(out_dir: Path, args: argparse.Namespace, tag: str) -> None:
 | Code commit | {commit} |
 | Producer | external/pose2d/run_pose2d.py |
 | Model / weights | {tag}: {weights}; detector {YOLOX_URL} |
-| Config | --model {args.model} --device {args.device} --max-frames {args.max_frames} --only {args.only} |
-| Input | {args.data} (wayup.zip) |
+| Config | --model {args.model} --dataset {args.dataset} --device {args.device} --max-frames {args.max_frames} --only {args.only} |
+| Input | {args.data} ({args.dataset}.zip) |
 | Environment | {platform.platform()}, Python {platform.python_version()}, {versions} |
 
 ## Files
 
-`<video_id>.npz`: per-frame 2D keypoints, see docs/pose2d_format.md (format_version {FORMAT_VERSION}).
+`<video_id>.npz`: per-frame 2D keypoints, see docs/interfaces.md §3 (format_version {FORMAT_VERSION}).
 
 ## Notes
 
@@ -326,7 +355,8 @@ def write_manifest(out_dir: Path, args: argparse.Namespace, tag: str) -> None:
 def main() -> None:
     """Entry point."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--data", type=Path, default=Path("data/raw/wayup"), help="dataset root")
+    parser.add_argument("--dataset", choices=("wayup", "kilter"), default="wayup")
+    parser.add_argument("--data", type=Path, help="dataset root (default data/raw/<dataset>)")
     parser.add_argument("--out", type=Path, default=Path("data/interim/pose2d"))
     parser.add_argument("--model", choices=("rtmw", "vitpose"), required=True)
     parser.add_argument("--rtmw-preset", choices=tuple(RTMW_PRESETS), default="rtmw-x-384")
@@ -341,6 +371,8 @@ def main() -> None:
     parser.add_argument("--date", default=dt.date.today().isoformat(),
                         help="version date in the output folder name <model>_<date>; reuse it to resume a run")
     args = parser.parse_args()
+    if args.data is None:
+        args.data = Path("data/raw") / args.dataset
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
     import onnxruntime
@@ -358,14 +390,17 @@ def main() -> None:
         pose, names, tag = build_vitpose(args.vitpose_id, args.device)
         keypoint_set = "coco17"
 
-    out_dir = args.out / f"{tag}_{args.date}"
+    # Kilter outputs get their own version folder so the The Way Up versions stay unchanged.
+    suffix = "-kilter" if args.dataset == "kilter" else ""
+    out_dir = args.out / f"{tag}{suffix}_{args.date}"
     out_dir.mkdir(parents=True, exist_ok=True)
     write_manifest(out_dir, args, tag)
-    videos = list_videos(args.data, set(args.only) if args.only else None)
+    lister = list_kilter_videos if args.dataset == "kilter" else list_videos
+    videos = lister(args.data, set(args.only) if args.only else None)
     if not videos:
         raise SystemExit(f"No videos found under {args.data}")
 
-    for vid, path in videos:
+    for vid, path, annotation in videos:
         target = out_dir / f"{vid}.npz"
         if target.exists() and not args.overwrite:
             with np.load(target) as existing:
@@ -375,7 +410,6 @@ def main() -> None:
                 continue
             logging.info("%s: existing file has format_version %d, redoing", vid, version)
         logging.info("%s -> %s", vid, target)
-        annotation = path.with_name(f"{path.stem}_routeAnnotation.json")
         region = route_region(annotation) if annotation.exists() and not args.no_route_filter else None
         if region is None:
             logging.warning("  %s: no route filter (climber = largest / tracked box)", vid)

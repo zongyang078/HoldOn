@@ -72,3 +72,46 @@ def test_install_rejects_path_traversal(tmp_path):
     with pytest.raises(ValueError, match="Unexpected archive member"):
         archive.install_archive(zip_path, tmp_path / "out", archive.sha256_file(zip_path))
     assert not (tmp_path / "escape.txt").exists()
+
+
+KILTER_CFG = {"manifest": "manifest.csv", "clips_dir": "clips", "annotations_dir": "annotations",
+              "labels_dir": "labels"}
+
+
+@pytest.fixture
+def fake_kilter(tmp_path):
+    root = tmp_path / "kilter"
+    root.mkdir()
+    (root / "manifest.csv").write_text(
+        "source,kind,duration_s,empty_ref,clip_id,route,board_angle,climber,start_s,end_s,completed,notes,exclude\n"
+        "A.MOV,empty,5,,e_r1,r1,15,,,,,,\n"
+        "B.MOV,climb,20,A.MOV,k01_c1_r1,r1,15,c1,1,9,yes,,\n"
+        "C.MOV,climb,20,A.MOV,k02_c2_r1,r1,15,c2,1,9,yes,,yes\n")
+    for rel in set(archive.kilter_expected_files(root, KILTER_CFG)) - {"manifest.csv"}:
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_bytes(rel.encode())
+    return root
+
+
+def test_kilter_files_follow_the_manifest(fake_kilter):
+    files = archive.kilter_expected_files(fake_kilter, KILTER_CFG)
+    assert "clips/k02_c2_r1.mp4" in files and "labels/k02_c2_r1_holdUsage.csv" not in files  # excluded
+    assert "annotations/r1_kicker_bolt_holes.json" in files and len(files) == 8
+    assert archive.check_kilter_layout(fake_kilter, KILTER_CFG) == []
+    (fake_kilter / "labels" / "k01_c1_r1_holdUsage.csv").unlink()
+    assert archive.check_kilter_layout(fake_kilter, KILTER_CFG) == ["missing labels/k01_c1_r1_holdUsage.csv"]
+
+
+def test_kilter_round_trip_keeps_other_files(tmp_path, fake_kilter):
+    zip_path = tmp_path / "kilter.zip"
+    sha = archive.package_kilter(fake_kilter, zip_path, KILTER_CFG)
+    assert sha == archive.package_kilter(fake_kilter, tmp_path / "again.zip", KILTER_CFG)
+    assert all(n.startswith("kilter/") for n in zipfile.ZipFile(zip_path).namelist())
+    dest = tmp_path / "data" / "raw" / "kilter"
+    (dest / "original").mkdir(parents=True)
+    (dest / "original" / "IMG.MOV").write_bytes(b"keep")
+    archive.install_kilter_archive(zip_path, dest, sha, KILTER_CFG)
+    assert (dest / "clips" / "e_r1.mp4").read_bytes() == b"clips/e_r1.mp4"
+    assert (dest / "original" / "IMG.MOV").read_bytes() == b"keep"
+    with pytest.raises(ValueError, match="Unexpected archive member"):
+        archive.install_archive(zip_path, tmp_path / "w", sha)   # a kilter.zip is not a wayup.zip

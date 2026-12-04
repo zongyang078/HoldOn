@@ -1,6 +1,6 @@
 """Grouped analysis: hands vs feet, route, occluded vs visible, climber experience.
 
-Definitions are the "Breakdowns" of docs/evaluation_protocol.md:
+Definitions are the "Breakdowns" of docs/interfaces.md §5:
 
 - **hands / feet:** predictions and ground truth are both filtered to the two hand (foot) limbs,
   then scored with ``holdon.evaluation.metrics.evaluate``.

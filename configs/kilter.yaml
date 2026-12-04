@@ -1,0 +1,51 @@
+# Self-recorded Kilter clips: conversion of the iPhone originals into processed clips.
+# Folder layout under paths.yaml raw.kilter: original/ (untouched .MOV), clips/ (processed .mp4), manifest.csv.
+
+manifest: manifest.csv        # relative to raw.kilter
+original_dir: original        # relative to raw.kilter
+clips_dir: clips              # relative to raw.kilter
+
+# Template generation: originals shorter than this are guessed to be empty-board clips.
+empty_max_duration_s: 10.0
+
+convert:
+  # Step 1, macOS avconvert: trim + HDR (HLG) -> SDR tone mapping + downscale. Homebrew ffmpeg lacks zscale,
+  # and a plain ffmpeg conversion washes out the LED colours, so tone mapping is left to AVFoundation.
+  avconvert_preset: Preset1920x1080
+  # Step 2, ffmpeg: constant frame rate H.264. 25 fps matches The Way Up, so frame-based Track 1 parameters
+  # (smoothing window, merge gap) transfer unchanged.
+  fps: 25
+  crf: 18
+  x264_preset: medium
+
+# Route annotation (scripts/annotate_kilter_holds.py), files per route in annotations/:
+# {route}_routeAnnotation.json (hold boxes), {route}_bolt_holes.json (main panel) and
+# {route}_kicker_bolt_holes.json (fixed kicker with the bottom two hold rows; a different plane).
+annotations_dir: annotations  # relative to raw.kilter
+display_max_height: 900       # window height in pixels; lower it on a small screen
+# Physical board size in cm, measured 2026-12 with the iPhone Measure app (not listed in the Kilter app). Heights are measured along the
+# board surface, from the hinge line (main panel / kicker edge). The kicker is assumed as wide as the
+# main panel. While any value is null only corner pixels are saved; fill them in and run the script
+# with --homography-only to add the homographies.
+board_cm:
+  width: 362           # left to right edge
+  main_height: 429     # hinge line to the top edge of the adjustable panel
+  kicker_height: 70    # floor-side bottom edge of the kicker to the hinge line
+
+# Contact labels (scripts/label_kilter.py): labels/{clip_id}_holdUsage.csv, The Way Up format.
+labels_dir: labels            # relative to raw.kilter
+label_display_height: 760     # video height in the labeling window (timeline is drawn below it)
+
+# Hold detection (holdon.models.hold_detection, scripts/detect_kilter_holds.py): LED colour per role in
+# OpenCV HSV (H 0-179). Set on the empty-board frames of routes r1 and r3 only (dev_routes); r2, r4-r6 are
+# held out. Yellow foot LEDs are pale and close in hue to the beige holds, hence the low S / V floor.
+hold_detection:
+  dev_routes: [r1, r3]
+  frame: middle                # frame of the empty-board clip e_<route>.mp4
+  min_area_px: 150             # smaller components are noise
+  match_iou: 0.3               # detection counts as a manual box at IoU >= this
+  roles:
+    start:  {hsv_low: [62, 110, 140], hsv_high: [84, 255, 255], open_px: 3, close_px: 11}   # green
+    any:    {hsv_low: [82, 140, 150], hsv_high: [97, 255, 255], open_px: 3, close_px: 11}   # cyan
+    finish: {hsv_low: [128, 90, 150], hsv_high: [165, 255, 255], open_px: 3, close_px: 11}  # pink
+    foot:   {hsv_low: [20, 50, 115], hsv_high: [35, 255, 255], open_px: 3, close_px: 15}    # yellow

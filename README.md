@@ -32,6 +32,8 @@ python3 -m pytest                                      # passes in a few seconds
 # 2. Dataset: download wayup.zip (546.5 MB) from the team Drive, HoldOn/data/raw/ (link below)
 python3 scripts/install_data.py ~/Downloads/wayup.zip   # checks SHA-256, extracts to data/raw/wayup/
 python3 scripts/check_alignment.py                     # optional: hold boxes on first/last frames
+#    Kilter (cross-dataset test): download kilter.zip (317 MB) from the same Drive folder
+python3 scripts/install_data.py ~/Downloads/kilter.zip  # checks SHA-256, extracts to data/raw/kilter/
 
 # 3. 2D pose: download the folders named in configs/paths.yaml → versions from
 #    HoldOn/data/interim/pose2d/ on the Drive into data/interim/pose2d/ (same folder names)
@@ -92,6 +94,13 @@ them as needed.
   720×1280, 25 fps, 939 labeled contacts. `wayup.zip` = the original `dataset.zip` (Zenodo,
   DOI 10.5281/zenodo.15196866) minus the 22 `*_large.mp4` 4K files; nothing else changed. Formats and quirks:
   [docs/dataset_schema.md](docs/dataset_schema.md).
+- **Kilter** (our recordings, cross-dataset test and demo): 14 climbs by 6 climbers on 6 routes of a
+  Kilter-style LED board at 15° (one more climb recorded and excluded), plus one empty-board clip per
+  route; iPhone 15 Pro, tripod, converted to 1080×1920, 25 fps (HDR→SDR, constant frame rate). We drew the
+  board outline (main panel + fixed kicker, one homography each) and hold boxes per route and labeled
+  222 contacts in The Way Up format. `kilter.zip` = `manifest.csv`, `clips/`, `annotations/`, `labels/`
+  (no iPhone originals); climbers appear only as `c1`–`c6`. Built by `scripts/package_kilter.py`; layout,
+  processing and labeling conventions: [docs/dataset_schema.md](docs/dataset_schema.md) "Kilter".
 - **Derived data** (pose, WHAM, distances, features, checkpoints) lives on the Drive under the same paths as
   in `data/`, one folder `<name>_<YYYY-MM-DD>/` per version with a `MANIFEST.md`
   ([template](docs/drive_manifest_template.md)). Never overwrite a version; the versions every track uses are

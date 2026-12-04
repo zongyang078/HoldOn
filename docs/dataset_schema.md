@@ -122,6 +122,11 @@ data/raw/kilter/
     └── {route}_kicker_bolt_holes.json   # fixed kicker corners (+ homography)
 ```
 
+- Distribution: `kilter.zip` on the team Drive (next to `wayup.zip`) holds `manifest.csv`, `clips/`,
+  `annotations/` and the labels of the clips in use; `original/` stays with the recorder. Build it with
+  `python3 scripts/package_kilter.py` (file list from the manifest; put the printed SHA-256 into
+  `configs/paths.yaml` → `shared.kilter_zip_sha256`), install with
+  `python3 scripts/install_data.py ~/Downloads/kilter.zip`.
 - `exclude = yes` in the manifest leaves a clip out of the dataset (files stay on disk; reason in
   `notes`). Loaders and scripts must skip excluded rows.
 - `clip_id`: climbs `k{nn}_{climber}_{route}` (`nn` in recording order), empty boards `e_{route}`.

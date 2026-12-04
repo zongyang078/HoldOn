@@ -220,24 +220,45 @@ def compute_distance3d(wham: WhamOutput, pose: WallPose, holds: Sequence[Hold], 
     given. ``method="2.5d"``: every limb vertex is moved along its viewing ray onto the wall, so only its
     2D projection counts (in-plane distance).
     """
-    if abs(pose.K[0, 0] - wham.focal_length) > 0.5:
-        raise ValueError(
-            f"{wham.video_id}: WHAM ran with focal {wham.focal_length:.1f} px, wall pose uses "
-            f"{pose.K[0, 0]:.1f} px; rerun one of them so both use the same camera"
-        )
+    return compute_distance3d_planes(wham, [pose], [0] * len(holds), holds, method=method, anchor=anchor)
+
+
+def compute_distance3d_planes(wham: WhamOutput, planes: Sequence[WallPose], plane_of_hold: Sequence[int],
+                              holds: Sequence[Hold], method: str = "3d", anchor: dict | None = None,
+                              anchor_plane: int = 0) -> np.ndarray:
+    """(T, 4, H) distances for a wall made of several planes (e.g. the Kilter main panel and kicker).
+
+    Each hold is a quadrilateral on its own plane (``plane_of_hold[h]`` indexes ``planes``) and its
+    distance uses that plane's pose, including the rule that points behind the plane count as on it.
+    The depth anchor (and the 2.5D projection) use ``planes[anchor_plane]``, the plane the climber
+    faces. With one plane this is ``compute_distance3d``.
+    """
+    if len(plane_of_hold) != len(holds):
+        raise ValueError(f"{len(plane_of_hold)} plane indices for {len(holds)} holds")
+    for pose in planes:
+        if abs(pose.K[0, 0] - wham.focal_length) > 0.5:
+            raise ValueError(
+                f"{wham.video_id}: WHAM ran with focal {wham.focal_length:.1f} px, wall pose uses "
+                f"{pose.K[0, 0]:.1f} px; rerun one of them so both use the same camera"
+            )
     if method not in ("3d", "2.5d"):
         raise ValueError(f"method {method!r}, expected '3d' or '2.5d'")
+    ref = planes[anchor_plane]
     if method == "3d" and anchor:
-        wham = scale_wham(wham, anchor_scales(wham, pose, **anchor))
-    polygons = hold_polygons(holds, image_to_wall_homography(pose))
-    side = pose.camera_side()
-    dist = []
-    for limb in LIMBS:
+        wham = scale_wham(wham, anchor_scales(wham, ref, **anchor))
+    plane_of_hold = np.asarray(plane_of_hold, dtype=int)
+    dist = np.full((wham.num_frames, len(LIMBS), len(holds)), np.nan)
+    for li, limb in enumerate(LIMBS):
         pts = wham.limb_points[limb]
         if method == "2.5d":
-            pts = rays_to_wall(pts, pose)
-        dist.append(limb_hold_distance(pose.cam_to_wall(pts), polygons, side))
-    return np.stack(dist, axis=1).astype(np.float32)
+            pts = rays_to_wall(pts, ref)
+        for pi, pose in enumerate(planes):
+            idx = np.flatnonzero(plane_of_hold == pi)
+            if not len(idx):
+                continue
+            polygons = hold_polygons([holds[i] for i in idx], image_to_wall_homography(pose))
+            dist[:, li, idx] = limb_hold_distance(pose.cam_to_wall(pts), polygons, pose.camera_side())
+    return dist.astype(np.float32)
 
 
 @dataclass(frozen=True)

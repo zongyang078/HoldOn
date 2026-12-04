@@ -128,6 +128,7 @@ them as needed.
 | Track 3 wall pose and focal length | `python3 scripts/wall_pose.py` | `results/tables/track3_wall_pose.md` |
 | Track 3 distance files (after WHAM on Colab, see [external/wham/README.md](external/wham/README.md)) | `python3 scripts/make_distance3d.py --wham-dir data/interim/wham/<version>` | `data/processed/distance3d/wham3d_<date>/` |
 | Track 3, 3D distance rule (LOPO-tuned) | `python3 scripts/run_track3.py` | `results/track3/wham3d_2026-12-03_rule/metrics.md`, `errors.md` |
+| Track 3 Kilter board pose (iPhone focal length, main panel + kicker planes) | `python3 scripts/kilter_wall_pose.py` (needs `data/raw/kilter/annotations/`) | `results/tables/track3_kilter_wall_pose.md` |
 | Track 3 depth-anchoring comparison (WHAM depth, 2.5D, torso / limb anchors) | `python3 scripts/check_depth_anchor.py --wham-dir data/interim/wham/<version>` | `results/tables/track3_depth_anchor.md` |
 
 ## Known issues

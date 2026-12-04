@@ -3,7 +3,9 @@
 # (scripts/wall_pose.py, results/tables/track3_wall_pose.md); principal point = image centre.
 # WHAM must run with the same value (external/wham/run_wham.py reads it from here).
 focal_length_px: 590
-fallback_2p5d: false         # true = distances in the wall plane (method "2.5d" in docs/interfaces.md)
+kilter:                      # self-recorded Kilter clips (iPhone, 1080x1920): another camera
+  focal_length_px: null      # from scripts/kilter_wall_pose.py; pass to run_wham.py --focal
+fallback_2p5d: false        # true = distances in the wall plane (method "2.5d" in docs/interfaces.md)
 
 # WHAM's absolute depth puts the body 0.3-0.6 m behind the wall. Each frame's body is scaled about the
 # camera centre (2D projections unchanged) so that the anchor lies offset_m in front of the wall plane

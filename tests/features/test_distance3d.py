@@ -177,3 +177,20 @@ def test_compute_distance3d_refuses_a_different_focal_length():
     pose = _frontal_pose()
     with pytest.raises(ValueError, match="focal"):
         d3.compute_distance3d(_wham(np.zeros((1, 1, 3)), focal=1468.6), pose, [_hold(0, 0, 0)])
+
+
+def test_compute_distance3d_planes_uses_each_holds_plane():
+    main = _frontal_pose(2.0)
+    kicker = _frontal_pose(1.7)  # a second plane 0.3 m closer to the camera
+    holds = [_hold(0, 0.0, 0.3), _hold(1, 0.0, -0.3, dist=1.7)]
+    # One vertex per frame, on hold 0 (main) / on hold 1 (kicker plane).
+    cam_pts = np.array([[[0.0, 0.3, 0.0]] @ main.R.T + main.t, [[0.0, -0.3, 0.0]] @ kicker.R.T + kicker.t])
+    dist = d3.compute_distance3d_planes(_wham(cam_pts), [main, kicker], [0, 1], holds)
+    assert dist[0, 0, 0] == pytest.approx(0.0, abs=0.01) and dist[1, 0, 1] == pytest.approx(0.0, abs=0.01)
+    # Treating the kicker hold as a main-panel hold puts it 0.3 m behind its real position.
+    flat = d3.compute_distance3d_planes(_wham(cam_pts), [main, kicker], [0, 0], holds)
+    assert flat[1, 0, 1] > 0.05
+    np.testing.assert_array_equal(d3.compute_distance3d(_wham(cam_pts), main, holds),
+                                  d3.compute_distance3d_planes(_wham(cam_pts), [main], [0, 0], holds))
+    with pytest.raises(ValueError):
+        d3.compute_distance3d_planes(_wham(cam_pts), [main, kicker], [0], holds)

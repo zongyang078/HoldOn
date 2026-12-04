@@ -147,6 +147,12 @@ in front of the wall plane (`configs/track3.yaml`). The WHAM files themselves st
 videos every leave-one-participant-out fold picks 0.20 m, with held-out frame F1 0.81
 ([results/tables/track3_depth_anchor.md](../../results/tables/track3_depth_anchor.md)).
 
+**Kilter clips.** `run_wham.py --clips-dir data/raw/kilter/clips --pose-dir <Kilter ViTPose version>
+--focal <kilter.focal_length_px> --name wham-kilter` runs on `<clip_id>.mp4` instead of The Way Up (empty-board
+clips `e_*` and clips without a pose file are skipped). The iPhone is another camera: its focal length comes
+from the board corners (`scripts/kilter_wall_pose.py`), and the board is two planes (main panel and kicker),
+handled by `holdon.features.distance3d.compute_distance3d_planes`.
+
 **Current versions:** WHAM `wham-vitposebox_2026-12-03` (22 videos, made with `wham_colab.ipynb`), distance
 files `wham3d_2026-12-03` (`versions.distance3d`). `wham-vitposebox_2026-11-24` and `wham3d_2026-12-02` are
 2-video test versions.

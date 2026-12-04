@@ -38,6 +38,10 @@ The labelled data is in `kilter.zip`; the first four rows rebuild it from the iP
 | Contact labels per clip | `python3 scripts/label_kilter.py <clip_id>` (no argument: label status) | `data/raw/kilter/labels/` |
 | Share archive | `python3 scripts/package_kilter.py` | `data/share/kilter.zip` + `.sha256` |
 | Track 3 board pose (two planes) | `python3 scripts/kilter_wall_pose.py` | `results/tables/track3_kilter_wall_pose.md` |
+| 2D pose on the Kilter climbs (own environment; CPU is enough, ~8k frames) | `python3 external/pose2d/run_pose2d.py --model rtmw --dataset kilter` (and `--model vitpose` for WHAM) | `data/interim/pose2d/<model>-kilter_<date>/` |
+| Hold detection (HSV LED colour) vs manual boxes | `python3 scripts/detect_kilter_holds.py` | `results/tables/kilter_hold_detection.md`, `results/figures/kilter_hold_detection_r4.jpg` |
+| Track 1 cross-dataset test (tuned on all of The Way Up, applied unchanged) | `python3 scripts/kilter_track1.py --keypoints fingertip_toe` (also `--keypoints wrist_ankle`) | `results/track1/rtmw-x-384-kilter_2026-12-04_<keypoints>/metrics.md` |
+| Track 1 cross-dataset test, ViTPose | `python3 scripts/kilter_track1.py --pose-version vitpose-plus-huge_2026-11-18 --kilter-pose-version vitpose-plus-huge-kilter_2026-12-04 --keypoints wrist_ankle` | `results/track1/vitpose-plus-huge-kilter_2026-12-04_wrist_ankle/` |
 
 ## Data maintenance
 

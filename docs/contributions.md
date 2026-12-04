@@ -13,7 +13,9 @@ summarizes it per phase.
 
 - **Zongyang Li:** Kilter recording (15 climbs, 6 climbers, 6 routes) and processing (HDR→SDR, constant
   frame rate, manifest); two-plane board and hold annotation tool; contact labeling tool; 222 contact labels
-  on 14 clips; `kilter.zip` packaging and install; documentation restructure.
+  on 14 clips; `kilter.zip` packaging and install; documentation restructure; Kilter mode of the 2D pose
+  export (RTMW + ViTPose on the 14 climbs); Track 1 cross-dataset test on Kilter (tuned on all of The Way Up,
+  applied unchanged); HSV LED hold detection with a held-out evaluation and Track 1 on detected boxes.
 - **Yen-Wei Lin:** —
 - **Jinghong Yang:** WHAM depth anchoring to the wall; WHAM on all 22 videos (Colab notebook); official
   distance files `wham3d_2026-12-03`; Track 3 LOPO-tuned contact rule with error breakdown; two-plane

@@ -1,6 +1,7 @@
 # 2D pose (separate environment)
 
-`run_pose2d.py` runs person detection + 2D pose on every processed The Way Up video and writes one
+`run_pose2d.py` runs person detection + 2D pose on every processed The Way Up video (or, with
+`--dataset kilter`, every Kilter climb) and writes one
 `.npz` per video. The main package reads these files with `holdon.data.external.load_pose2d`; it never
 imports the pose libraries. File format: [docs/interfaces.md §3](../../docs/interfaces.md).
 
@@ -48,7 +49,15 @@ python3 external/pose2d/run_pose2d.py --model rtmw --device cuda --only p1_green
 # full runs (all 22 videos, ~39k frames each)
 python3 external/pose2d/run_pose2d.py --model rtmw --device cuda
 python3 external/pose2d/run_pose2d.py --model vitpose --device cuda
+
+# Kilter climbs (manifest.csv, excluded clips skipped; ~8k frames, so CPU works: RTMW ~25 min, ViTPose ~2 h on an M-series Mac)
+python3 external/pose2d/run_pose2d.py --model rtmw --dataset kilter --device cpu
+python3 external/pose2d/run_pose2d.py --model vitpose --dataset kilter --device cpu
 ```
+
+Kilter output goes to its own version folder `<model>-kilter_<date>/`, so the The Way Up versions are never
+touched. The route region comes from the Kilter `annotations/{route}_routeAnnotation.json`; on the 14 climbs
+the climber is the only person and always passes the route filter (checked on every 25th frame).
 
 Output goes to `data/interim/pose2d/<model>_<YYYY-MM-DD>/` (e.g. `rtmw-x-384_2026-11-19/`) with an
 auto-filled `MANIFEST.md`; fill in "Created by" and "Notes" before uploading the folder to the team Drive.

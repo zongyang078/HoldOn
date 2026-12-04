@@ -51,13 +51,13 @@ Each person owns one line end to end and commits from their own GitHub account.
 | 3 Refinement | final 3D distances; Track 3 on Kilter; timeline / overlay visualizations | fingertip variant; Kilter labels; Kilter hold detection; cross-dataset test | Track 2 with 3D features; ablation; grouped analysis | first half of Phase 3 |
 | 4 Delivery | integration; demo video | dataset description + Drive link; data unit tests | final tables; failure gallery; evaluation unit tests | **Dec 8** |
 
-**Status 2026-12-04.** Numbers: [results.md](results.md); open problems: [known_issues.md](known_issues.md).
+**Status 2026-12-04 (afternoon).** Numbers: [results.md](results.md); open problems: [known_issues.md](known_issues.md).
 
 | Line | Done | Open |
 | --- | --- | --- |
-| B: 2D line | Phase 2 (pose export, Track 1 + fingertip/toe, ViTPose comparison); Kilter recorded, converted, annotated and labelled (14 clips, 222 contacts); `kilter.zip` on the Drive | Kilter 2D pose (RTMW for Tracks 1 / 2, ViTPose for WHAM); Track 1 cross-dataset test; Kilter hold detection (HSV vs manual boxes) |
+| B: 2D line | Phase 2 (pose export, Track 1 + fingertip/toe, ViTPose comparison); Kilter recorded, converted, annotated and labelled (14 clips, 222 contacts); `kilter.zip` on the Drive; Kilter 2D pose (RTMW + ViTPose, `*-kilter_2026-12-04`); Track 1 cross-dataset test (F1 0.883, no retuning); Kilter hold detection (HSV, held-out P 0.95 / R 0.76) and Track 1 on detected boxes | upload the Kilter pose folders to the Drive |
 | C: Learning line | Phase 2 (evaluation module, Track 2 v1) | Track 2 with 3D features (distance files available since 2026-12-03); ablation; grouped analysis; failure gallery; evaluation unit tests |
-| A: 3D line | depth anchoring; WHAM on all 22 videos; distance files `wham3d_2026-12-03`; Track 3 LOPO rule; two-plane code for Kilter | Kilter focal length (from the lens, ~1000–1150 px), WHAM and Track 3 on Kilter; visualizations; integration; demo video |
+| A: 3D line | depth anchoring; WHAM on all 22 videos; distance files `wham3d_2026-12-03`; Track 3 LOPO rule; two-plane code for Kilter | Kilter focal length (from the lens, ~1000–1150 px), WHAM (input: `versions.pose2d_vitpose_kilter`) and Track 3 on Kilter; visualizations; integration; demo video |
 
 ## 4. Course requirements (Phase 3, due Dec 8)
 

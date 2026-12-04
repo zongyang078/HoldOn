@@ -114,3 +114,20 @@ def test_exclude_column_optional(tmp_path: Path) -> None:
                             "exclude": "yes", "notes": "foot slips"}], path)
     row = kilter.read_manifest(path)[0]
     assert row.exclude is True and row.notes == "foot slips"
+
+
+def test_climb_clips_skips_empty_and_excluded(tmp_path: Path) -> None:
+    kilter.write_manifest([
+        {"source": "e.MOV", "kind": "empty", "duration_s": "6", "clip_id": "e_r1", "route": "r1"},
+        {"source": "b.MOV", "kind": "climb", "duration_s": "30", "clip_id": "k02_c2_r1", "route": "r1", "climber": "c2"},
+        {"source": "a.MOV", "kind": "climb", "duration_s": "30", "clip_id": "k01_c1_r1", "route": "r1", "climber": "c1"},
+        {"source": "x.MOV", "kind": "climb", "duration_s": "30", "clip_id": "k03_c3_r1", "route": "r1", "exclude": "yes"},
+        {"source": "y.MOV", "kind": "climb", "duration_s": "30", "clip_id": "", "route": "r1"},
+    ], tmp_path / "manifest.csv")
+    cfg = {"manifest": "manifest.csv", "clips_dir": "clips", "annotations_dir": "annotations", "labels_dir": "labels"}
+    clips = kilter.climb_clips(tmp_path, cfg)
+    assert [c.clip_id for c in clips] == ["k01_c1_r1", "k02_c2_r1"]
+    assert clips[0].video == tmp_path / "clips" / "k01_c1_r1.mp4"
+    assert clips[0].holds == tmp_path / "annotations" / "r1_routeAnnotation.json"
+    assert clips[0].labels == tmp_path / "labels" / "k01_c1_r1_holdUsage.csv"
+    assert clips[0].climber == "c1"

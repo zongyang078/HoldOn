@@ -26,6 +26,8 @@ Macro F1 over the 22 The Way Up videos, held-out LOPO predictions:
 | 3 — 3D distance rule | 0.831 | 0.807 | 0.729 |
 
 Track 2 cuts false hand contacts from 91 to 38; Track 3 recalls more occluded hand frames than Track 1.
+On our own Kilter recordings (14 climbs, nothing retuned) Track 1 reaches F1 0.883 / 0.871 / 0.860, and
+with hold boxes detected automatically from the LED colours hands stay at F1 0.863.
 Breakdowns, findings and the Kilter cross-dataset test: [docs/results.md](docs/results.md).
 
 ## Quick start
@@ -51,8 +53,8 @@ python3 scripts/run_track3.py                              # Track 3, needs dist
 
 Drive: [data/](https://drive.google.com/drive/folders/14LDiwWxDYSHDEanNLgf-o8uWpW3GYr23) ·
 [wayup.zip](https://drive.google.com/file/d/1GYdSKut77Rjo-WNFYzZ4okUVW3kSMDgr/view) ·
+[kilter.zip](https://drive.google.com/file/d/1lEhQdNzN40QjHT93o8RjmFkMrG6H-b_y/view) ·
 [deliverables/](https://drive.google.com/drive/folders/1XWcjto1pSWkWLWmeqXtztriikkjzU9bY) ·
-[team root](https://drive.google.com/drive/folders/141TIhRlO4kW7jZ-73BvQd77yGjOUokYU) (team only).
 Every other result: [docs/reproducing.md](docs/reproducing.md).
 
 ## Documentation
@@ -68,7 +70,7 @@ Each section below links its details; in addition:
 
 | Path | Contents |
 | --- | --- |
-| `src/holdon/` | the package: `data/` (The Way Up and Kilter loaders, archives, video I/O, pose / distance readers, LOPO splits), `preprocessing/` (keypoint smoothing, wall pose), `features/` (2D overlap, stillness, 3D distances, Track 2 tables), `models/` (shared contact rule and decoding, Track 1 / 2 / 3), `training/` (Track 2 LOPO training), `evaluation/` (matching, metrics, breakdowns, reports), `visualization/` (timelines, overlays, Kilter annotation and labeling tools), `events.py` (shared event format) |
+| `src/holdon/` | the package: `data/` (The Way Up and Kilter loaders, archives, video I/O, pose / distance readers, LOPO splits), `preprocessing/` (keypoint smoothing, wall pose), `features/` (2D overlap, stillness, 3D distances, Track 2 tables), `models/` (shared contact rule and decoding, Track 1 / 2 / 3, Kilter hold detection), `training/` (Track 2 LOPO training), `evaluation/` (matching, metrics, breakdowns, reports), `visualization/` (timelines, overlays, Kilter annotation and labeling tools), `events.py` (shared event format) |
 | `scripts/` | thin command-line entry points, one per task (list with commands: [docs/reproducing.md](docs/reproducing.md)) |
 | `external/` | code that runs in its own environment and writes files: `pose2d/` (RTMW, ViTPose), `wham/` (WHAM, Colab) |
 | `configs/` | paths, official data versions, per-track hyperparameters (YAML) |
@@ -84,7 +86,7 @@ Each section below links its details; in addition:
 - **Kilter** (our recordings): 14 climbs by 6 climbers on 6 routes of a Kilter-style LED board at 15° (one more
   climb excluded), plus one empty-board clip per route; iPhone 15 Pro on a tripod, converted to 1080×1920,
   25 fps (HDR→SDR, constant frame rate). Per route: board outline (main panel + fixed kicker, one homography
-  each) and hold boxes; 222 contacts labelled in The Way Up format. `kilter.zip` = manifest, clips,
+  each) and hold boxes; 222 contacts labelled in The Way Up format. [`kilter.zip`](https://drive.google.com/file/d/1lEhQdNzN40QjHT93o8RjmFkMrG6H-b_y/view) = manifest, clips,
   annotations, labels (no iPhone originals); climbers appear only as `c1`–`c6`.
 - Layout, schemas, processing and labelling conventions: [docs/dataset_schema.md](docs/dataset_schema.md).
   Derived data and versioning: [docs/agreements.md](docs/agreements.md) "Data".

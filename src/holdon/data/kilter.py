@@ -114,6 +114,60 @@ def write_manifest(rows: list[dict[str, Any]], path: str | Path) -> None:
             writer.writerow({c: row.get(c, "") for c in MANIFEST_COLUMNS})
 
 
+@dataclass(frozen=True)
+class KilterClip:
+    """One labelled Kilter climb of the cross-dataset test and the files every track reads for it."""
+
+    clip_id: str
+    route: str
+    climber: str
+    video: Path        # clips/{clip_id}.mp4
+    holds: Path        # annotations/{route}_routeAnnotation.json
+    labels: Path       # labels/{clip_id}_holdUsage.csv
+
+
+def climb_clips(root: str | Path, cfg: dict[str, Any]) -> list[KilterClip]:
+    """Climbs of the cross-dataset test (docs/interfaces.md §6a), sorted by clip id.
+
+    Empty-board clips, rows without a clip id and rows with ``exclude = yes`` are left out.
+
+    Args:
+        root: ``configs/paths.yaml`` -> ``raw.kilter``.
+        cfg: ``configs/kilter.yaml`` (``manifest``, ``clips_dir``, ``annotations_dir``, ``labels_dir``).
+    """
+    root = Path(root)
+    clips = [
+        KilterClip(
+            clip_id=r.clip_id,
+            route=r.route,
+            climber=r.climber,
+            video=root / cfg["clips_dir"] / f"{r.clip_id}.mp4",
+            holds=root / cfg["annotations_dir"] / f"{r.route}_routeAnnotation.json",
+            labels=root / cfg["labels_dir"] / f"{r.clip_id}_holdUsage.csv",
+        )
+        for r in read_manifest(root / cfg["manifest"])
+        if r.kind == "climb" and r.clip_id and not r.exclude
+    ]
+    return sorted(clips, key=lambda c: c.clip_id)
+
+
+def outline_files(root: str | Path, cfg: dict[str, Any], route: str) -> list[Path]:
+    """Board outline files of a route: main panel ``{route}_bolt_holes.json``, then the kicker's."""
+    ann = Path(root) / cfg["annotations_dir"]
+    return [ann / f"{route}_bolt_holes.json", ann / f"{route}_kicker_bolt_holes.json"]
+
+
+def empty_clips(root: str | Path, cfg: dict[str, Any]) -> dict[str, Path]:
+    """Route -> processed empty-board clip (the first ``kind = empty`` row of each route)."""
+    root = Path(root)
+    out: dict[str, Path] = {}
+    for r in read_manifest(root / cfg["manifest"]):
+        if r.kind == "empty" and r.clip_id and not r.exclude:
+            out.setdefault(r.route, root / cfg["clips_dir"] / f"{r.clip_id}.mp4")
+    return dict(sorted(out.items()))
+
+
+
 def validate_manifest(rows: list[ManifestRow]) -> list[str]:
     """Return a list of problems (empty if the manifest is usable)."""
     problems: list[str] = []

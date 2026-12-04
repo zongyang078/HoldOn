@@ -43,6 +43,14 @@ Dataset quirks (`p2a` / `p2b` are one climber, an unparseable label row, a missi
 - `k04_c4_r1` is excluded (repeated foot slips, contacts too ambiguous to label); scripts skip rows with
   `exclude = yes` in the manifest.
 - Board sizes were measured with the iPhone Measure app (a few cm of error).
+- **Hold detection misses half of the foot holds.** The yellow foot LEDs are pale and close in hue to the
+  beige holds (median saturation ~100 vs ~35–60), so `scripts/detect_kilter_holds.py` finds 0.50 of them on
+  the held-out routes (hand holds 0.90). Track 1 on detected boxes therefore loses most foot contacts (feet
+  F1 0.540 vs 0.878 on manual boxes). Detection works on an empty-board frame; a climber in front of an LED
+  would hide it. A learned detector (YOLO) was planned as optional and not built.
+- **Pixel thresholds do not carry over by resolution.** Kilter is 1080×1920 and filmed closer, so holds and
+  climbers are ~1.9× larger in pixels. Track 1's `distance_px` was nevertheless applied unchanged; scaling it
+  by the climber-height ratio did not improve F1 ([results.md](results.md) "Kilter").
 
 ## Environment
 

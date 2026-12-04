@@ -235,6 +235,8 @@ Every track runs unchanged on the Kilter clips (`kilter.zip`, installed to `data
 | Holds | `annotations/{route}_routeAnnotation.json` (`wayup.load_holds`); extra keys `role`, `panel` (`main` / `kicker`) |
 | Wall | two planes: `{route}_bolt_holes.json` (main panel, 15° overhang) and `{route}_kicker_bolt_holes.json` (fixed kicker), each `wayup.load_wall_reference`; image px → plane **cm**, y up, origin at the plane's bottom-left; sizes in `configs/kilter.yaml` → `board_cm`. A hold uses the plane of its `panel` |
 | Ground truth | `labels/{clip_id}_holdUsage.csv` (`wayup.load_hold_usage(path, clip_id)`) |
+| Clip list | `kilter.climb_clips(root, kilter_cfg)`: clip id, route, climber and the paths of video, holds and labels of every climb |
+| 2D pose | `pose2d/<version>/{clip_id}.npz`, same format as §3; versions `versions.pose2d_kilter` (RTMW) and `versions.pose2d_vitpose_kilter` (ViTPose, WHAM input) in `configs/paths.yaml` |
 | Camera | iPhone 15 Pro on a tripod; the files carry no focal length, so intrinsics are estimated (the known board size and the 15° panel angle can check it) |
 | Splits | none: models and parameters tuned on The Way Up are applied as they are (no retuning on Kilter) |
 

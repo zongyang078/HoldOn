@@ -35,3 +35,17 @@ board_cm:
 # Contact labels (scripts/label_kilter.py): labels/{clip_id}_holdUsage.csv, The Way Up format.
 labels_dir: labels            # relative to raw.kilter
 label_display_height: 760     # video height in the labeling window (timeline is drawn below it)
+
+# Hold detection (holdon.models.hold_detection, scripts/detect_kilter_holds.py): LED colour per role in
+# OpenCV HSV (H 0-179). Set on the empty-board frames of routes r1 and r3 only (dev_routes); r2, r4-r6 are
+# held out. Yellow foot LEDs are pale and close in hue to the beige holds, hence the low S / V floor.
+hold_detection:
+  dev_routes: [r1, r3]
+  frame: middle                # frame of the empty-board clip e_<route>.mp4
+  min_area_px: 150             # smaller components are noise
+  match_iou: 0.3               # detection counts as a manual box at IoU >= this
+  roles:
+    start:  {hsv_low: [62, 110, 140], hsv_high: [84, 255, 255], open_px: 3, close_px: 11}   # green
+    any:    {hsv_low: [82, 140, 150], hsv_high: [97, 255, 255], open_px: 3, close_px: 11}   # cyan
+    finish: {hsv_low: [128, 90, 150], hsv_high: [165, 255, 255], open_px: 3, close_px: 11}  # pink
+    foot:   {hsv_low: [20, 50, 115], hsv_high: [35, 255, 255], open_px: 3, close_px: 15}    # yellow

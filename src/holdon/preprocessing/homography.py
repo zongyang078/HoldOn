@@ -94,6 +94,8 @@ def fit_wall_pose(img: np.ndarray, world: np.ndarray, focal: float, width: int, 
             continue
         proj = cv2.projectPoints(obj, rvec, tvec, K, None)[0][:, 0]
         rms = float(np.sqrt(((proj - img) ** 2).sum(axis=1).mean()))
+        if not np.isfinite(rms):  # the refinement can diverge for a focal length far from the truth
+            continue
         if best is None or rms < best.rms_px:
             best = WallPose(R=cv2.Rodrigues(rvec)[0], t=tvec[:, 0].copy(), K=K, rms_px=rms)
     if best is None:
@@ -122,8 +124,38 @@ def estimate_focal(
     cost = np.zeros(len(candidates))
     for i, f in enumerate(candidates):
         for img, world in walls:
-            cost[i] += fit_wall_pose(img, world, f, width, height).rms_px ** 2
+            try:
+                cost[i] += fit_wall_pose(img, world, f, width, height).rms_px ** 2
+            except ValueError:  # no valid pose at this focal length
+                cost[i] = np.inf
     return float(candidates[int(np.argmin(cost))]), cost
+
+
+def wall_to_cam(pose: WallPose, xy_m: np.ndarray) -> np.ndarray:
+    """Points (..., 2) on the wall plane (metres, z = 0) to the camera frame (..., 3)."""
+    xy = np.asarray(xy_m, dtype=np.float64)
+    return np.concatenate([xy, np.zeros((*xy.shape[:-1], 1))], axis=-1) @ pose.R.T + pose.t
+
+
+def plane_angle_deg(a: WallPose, b: WallPose) -> float:
+    """Angle between two wall planes (between their normals, 0-90 degrees)."""
+    c = abs(float(a.R[:, 2] @ b.R[:, 2]))
+    return float(np.degrees(np.arccos(np.clip(c, -1.0, 1.0))))
+
+
+def tilt_from_vertical_deg(pose: WallPose, up_cam: Sequence[float] = (0.0, -1.0, 0.0)) -> float:
+    """Tilt of the wall from vertical in degrees, positive when its top leans towards the camera (overhang).
+
+    Uses the camera's up direction as vertical (image y points down), so it is only a rough check that
+    assumes a level, upright camera. Needs wall coordinates with y pointing up the wall.
+    """
+    up = np.asarray(up_cam, dtype=np.float64)
+    up = up / np.linalg.norm(up)
+    u = pose.R[:, 1]  # wall "up" in the camera frame
+    n = pose.R[:, 2] * pose.camera_side()  # wall normal pointing to the camera's side
+    out = n - (n @ up) * up  # horizontal direction straight out of the wall
+    out = out / np.linalg.norm(out)
+    return float(np.degrees(np.arctan2(u @ out, u @ up)))
 
 
 def image_to_wall_homography(pose: WallPose) -> np.ndarray:

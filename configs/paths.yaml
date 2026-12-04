@@ -22,4 +22,4 @@ shared:
 versions:
   pose2d: rtmw-x-384_2026-11-18             # RTMW whole-body, 133 keypoints (main pose input)
   pose2d_vitpose: vitpose-plus-huge_2026-11-18  # ViTPose++-H, 17 keypoints (paper comparison only)
-  distance3d: null                          # set by Track 3 once the first version is on the Drive
+  distance3d: wham3d_2026-12-03             # Track 3: WHAM + wall pose, depth anchored (torso 0.20 m), 22 videos

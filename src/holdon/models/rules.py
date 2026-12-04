@@ -1,5 +1,8 @@
 """Threshold-plus-duration contact rules shared by Track 1 (2D overlap) and Track 3 (3D distance).
 
+``track1_events`` applies the rule to keypoint-to-box distances in pixels, ``track3_events`` to the
+limb-to-hold distance files in metres (docs/interfaces.md section 6).
+
 The generic rule: a limb is in contact with a hold in a frame if its distance to the hold is at most
 a threshold (optionally only for the nearest hold), and contact frames are turned into events that
 last at least a minimum duration (``holdon.models.decoding``).
@@ -11,7 +14,7 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
-from holdon.data.external import Pose2D
+from holdon.data.external import Distance3D, Pose2D
 from holdon.data.wayup import Hold
 from holdon.events import LIMBS, ContactEvent
 from holdon.features.overlap2d import hold_boxes, min_distance
@@ -135,5 +138,40 @@ def track1_events(pose: Pose2D, holds: Sequence[Hold], cfg: Mapping[str, Any]) -
             dist, hold_ids, video_id=pose.video_id, limb=limb, threshold=cfg["distance_px"],
             min_length=min_length, max_gap=cfg["merge_gap_frames"], assign=cfg["assign"],
             tiebreak=np.nan_to_num(tiebreak, nan=0.0),
+        )
+    return sorted(events, key=lambda e: (e.limb, e.start_frame, e.hold_id))
+
+
+def smooth_distances(dist: np.ndarray, window: int) -> np.ndarray:
+    """Running median of (T, H) distances over ``window`` frames (odd; 1 = unchanged).
+
+    NaN frames stay NaN and are ignored inside the window, so a gap is never filled but its
+    neighbours are smoothed with the valid frames only.
+    """
+    dist = np.asarray(dist, dtype=np.float64)
+    if window <= 1:
+        return dist
+    if window % 2 == 0:
+        raise ValueError(f"window must be odd, got {window}")
+    half = window // 2
+    padded = np.pad(dist, ((half, half), (0, 0)), constant_values=np.nan)
+    stack = np.lib.stride_tricks.sliding_window_view(padded, window, axis=0)  # (T, H, window)
+    out = np.full_like(dist, np.nan)
+    ok = np.isfinite(dist)
+    out[ok] = np.nanmedian(stack[ok], axis=-1)  # every row of stack[ok] has a finite centre
+    return out
+
+
+def track3_events(d: Distance3D, cfg: Mapping[str, Any], fps: float) -> list[ContactEvent]:
+    """Track 3: the closest limb vertex within ``distance_threshold_m`` of a hold for at least
+    ``min_duration_s`` seconds is a contact. ``d`` is a distance file (docs/interfaces.md section 6),
+    ``cfg`` is ``configs/track3.yaml``; same rule and decoding as Track 1, in metres instead of pixels."""
+    min_length = min_frames(cfg["min_duration_s"], fps)
+    events: list[ContactEvent] = []
+    for limb in LIMBS:
+        dist = smooth_distances(d.limb(limb), int(cfg.get("smoothing_frames", 1)))
+        events += events_from_distances(
+            dist, d.hold_ids, video_id=d.video_id, limb=limb, threshold=cfg["distance_threshold_m"],
+            min_length=min_length, max_gap=cfg["merge_gap_frames"], assign=cfg["assign"],
         )
     return sorted(events, key=lambda e: (e.limb, e.start_frame, e.hold_id))

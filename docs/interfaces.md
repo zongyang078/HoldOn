@@ -109,9 +109,10 @@ keys documented in `external/wham/README.md`).
   against the hold spacing, then divide by 100); 0 when touching or inside.
 - **Flexible (record in MANIFEST):** which body point represents each limb (e.g. SMPL wrist/hand joint or
   the closest hand vertices), how a hold is modelled (its box mapped to the wall plane via the homography
-  is the default), the focal-length estimate, any smoothing.
-- Track 3's own events: `events_from_distances(d.limb(limb), d.hold_ids, threshold=cfg["distance_threshold_m"], ...)`
-  with `configs/track3.yaml`.
+  is the default), the focal-length estimate, how WHAM's depth is anchored to the wall
+  (`configs/track3.yaml` → `depth_anchor`; pelvis 0.20 m in front of the wall), any smoothing.
+- Track 3's own events: `holdon.models.rules.track3_events(d, cfg, fps)` (the Track 1 rule,
+  `events_from_distances` per limb, in metres) with `configs/track3.yaml`; LOPO-tuned by `scripts/run_track3.py`.
 
 ## 7. Track 2 features — FLEXIBLE (learning line)
 

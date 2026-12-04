@@ -394,14 +394,14 @@ def write_manifest(out_dir: Path, args: argparse.Namespace, wham: Wham, lines: l
 | Producer | external/wham/run_wham.py |
 | Model / weights | WHAM (github.com/yohanshin/WHAM), `{wham.checkpoint}`, HMR2 features, SMPL neutral |
 | Config | WHAM `configs/yamls/demo.yaml`, flip eval {not args.no_flip}, local only (static camera), no SMPLify, max gap {args.max_gap} frames, focal {args.focal} px |
-| Input | processed videos `data/raw/wayup/<rec>/<route>.mp4`; keypoints and climber from `{Path(args.pose_dir).name}` |
+| Input | processed videos {f'`{args.clips_dir}/<clip_id>.mp4`' if args.clips_dir else '`data/raw/wayup/<rec>/<route>.mp4`'}; keypoints and climber from `{Path(args.pose_dir).name}` |
 | Environment | <fill in: Colab GPU type, torch version> |
 
 ## Files
 
 `<video_id>.npz`: per-frame SMPL body in the camera frame (metres), NaN where WHAM has no output.
 Keys and conventions: external/wham/README.md. Limb vertices (count): {counts}.
-Intrinsics: focal {args.focal} px (configs/track3.yaml, fitted to the bolt holes), principal point at the image centre.
+Intrinsics: focal {args.focal} px (configs/track3.yaml, fitted to the {'board corners' if args.clips_dir else 'bolt holes'}), principal point at the image centre.
 
 ## Notes
 
@@ -428,7 +428,10 @@ def main() -> None:
     ap.add_argument("--max-frames", type=int, help="smoke test: use only the first N frames")
     ap.add_argument("--no-flip", action="store_true", help="disable flip averaging (about 2x faster)")
     ap.add_argument("--overwrite", action="store_true", help="redo videos that already have a file")
-    ap.add_argument("--focal", type=float, help="focal length in px (default: focal_length_px in configs/track3.yaml)")
+    ap.add_argument("--focal", type=float, help="focal length in px (default: focal_length_px in configs/track3.yaml; "
+                                                "Kilter: kilter.focal_length_px there)")
+    ap.add_argument("--clips-dir", type=Path, help="run on <clip_id>.mp4 files of this folder instead of The Way Up "
+                                                   "(e.g. data/raw/kilter/clips; empty-board clips e_* skipped)")
     args = ap.parse_args()
     if args.focal is None:
         args.focal = config_focal()
@@ -437,8 +440,13 @@ def main() -> None:
     # Resolve user paths before WHAM changes the working directory.
     wayup, pose_dir = args.wayup.resolve(), args.pose_dir.resolve()
     out_dir = (args.out / f"{args.name}_{args.date}").resolve()
-    recs = sorted(p.name for p in wayup.iterdir() if p.is_dir() and p.name.startswith("p"))
-    videos = [f"{r}_{route}" for r in recs for route in ROUTES]
+    if args.clips_dir:  # e.g. the Kilter clips: <clip_id>.mp4, empty-board clips (e_*) skipped
+        clips_dir = args.clips_dir.resolve()
+        video_path = {p.stem: p for p in sorted(clips_dir.glob("*.mp4")) if not p.stem.startswith("e_")}
+    else:
+        recs = sorted(p.name for p in wayup.iterdir() if p.is_dir() and p.name.startswith("p"))
+        video_path = {f"{r}_{route}": wayup / r / f"{route}.mp4" for r in recs for route in ROUTES}
+    videos = list(video_path)
     if args.only:
         unknown = set(args.only) - set(videos)
         if unknown:
@@ -452,8 +460,10 @@ def main() -> None:
         if out_file.exists() and not args.overwrite:
             print(f"{vid}: exists, skipped")
             continue
-        rec, route = vid.rsplit("_", 1)
-        line = process_video(wham, wayup / rec / f"{route}.mp4", pose_dir / f"{vid}.npz", out_file,
+        if args.clips_dir and not (pose_dir / f"{vid}.npz").exists():
+            print(f"{vid}: no pose file (clip excluded from the dataset?), skipped")
+            continue
+        line = process_video(wham, video_path[vid], pose_dir / f"{vid}.npz", out_file,
                              args.max_gap, args.max_frames, args.focal)
         print(line, flush=True)
         lines.append(line)

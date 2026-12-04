@@ -82,7 +82,7 @@ one focal length for all 22 videos fitted to the bolt holes (`holdon.preprocessi
 """ + "\n".join(rows) + "\n"
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(text)
+    out.write_text(text, encoding="utf-8")
     print(text)
 
 

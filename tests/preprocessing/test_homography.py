@@ -74,3 +74,25 @@ def test_image_to_wall_homography_maps_bolt_holes_back():
     pose = hg.fit_wall_pose(img, WORLD_CM, 600, W, H)
     wall = hg.apply_homography(hg.image_to_wall_homography(pose), img)
     np.testing.assert_allclose(wall, WORLD_CM[:, :2] / 100, atol=1e-6)
+
+
+def _plane_pose(overhang_deg: float, origin_wall=(0.0, 0.0, 0.0), dist: float = 2.0) -> hg.WallPose:
+    """Frontal level camera ``dist`` m from a vertical reference wall; this plane passes through
+    ``origin_wall`` (reference wall coordinates) with its top leaning ``overhang_deg`` towards the camera."""
+    base = np.array([[1.0, 0, 0], [0, -1, 0], [0, 0, -1]])
+    a = np.radians(overhang_deg)
+    plane_in_ref = np.array([[1.0, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
+    R = base @ plane_in_ref
+    t = base @ np.asarray(origin_wall, dtype=float) + np.array([0.0, 0.0, dist])
+    return hg.WallPose(R=R, t=t, K=hg.camera_matrix(600.0, W, H), rms_px=0.0)
+
+
+def test_plane_angle_tilt_and_wall_to_cam():
+    vertical, overhang = _plane_pose(0.0, dist=3.0), _plane_pose(15.0, dist=3.0)
+    assert hg.plane_angle_deg(vertical, overhang) == pytest.approx(15.0)
+    assert hg.tilt_from_vertical_deg(vertical) == pytest.approx(0.0, abs=1e-9)
+    assert hg.tilt_from_vertical_deg(overhang) == pytest.approx(15.0)
+    assert hg.tilt_from_vertical_deg(_plane_pose(-10.0, dist=3.0)) == pytest.approx(-10.0)
+    # A point 1 m up an overhanging plane is closer to the camera than its foot.
+    top, foot = hg.wall_to_cam(overhang, np.array([[0.0, 1.0], [0.0, 0.0]]))
+    assert top[2] < foot[2] and hg.wall_to_cam(overhang, np.zeros(2)) == pytest.approx([0.0, 0.0, 3.0])

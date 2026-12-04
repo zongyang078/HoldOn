@@ -14,9 +14,22 @@ depth_anchor:
   k: 3                       # limbs method only
   smooth_frames: 1           # median filter on the per-frame scale (1 = off; no gain observed)
 
-# Contact rule applied to the distance files (holdon.models.rules.events_from_distances),
-# same structure as Track 1 so the tracks are comparable. Tune on LOPO training folds only.
-distance_threshold_m: 0.05
-assign: nearest
-min_duration_s: 0.5
-merge_gap_frames: 2
+# Contact rule applied to the distance files (holdon.models.rules.track3_events), same structure as
+# Track 1 so the tracks are comparable. scripts/run_track3.py -> results/track3/<distance_version>_<run_name>/
+distance_version: null       # null = paths.yaml versions.distance3d
+run_name: rule
+distance_threshold_m: 0.05   # contact if the closest limb vertex is within this of the hold (metres)
+assign: nearest              # nearest: one hold per limb and frame | all: every hold within the threshold
+min_duration_s: 0.5          # The Way Up rule: contact must last at least 0.5 s
+merge_gap_frames: 2          # merge contact runs separated by at most this many frames before the duration check
+smoothing_frames: 1          # running median of the distances over time (odd; 1 = off)
+
+# LOPO tuning: every combination is scored on the training participants of each fold; the best one
+# is applied to the held-out participant (as Track 1).
+tuning:
+  objective: mean_f1         # mean F1 over the tIoU thresholds in configs/eval.yaml, or f1@0.5
+  grid:                      # widened until the chosen values lay inside the grid
+    distance_threshold_m: [0.05, 0.08, 0.11, 0.15, 0.20]
+    min_duration_s: [1.0, 1.6, 2.0, 2.5]
+    merge_gap_frames: [25, 40, 60, 90, 120]
+    smoothing_frames: [1, 5, 9]

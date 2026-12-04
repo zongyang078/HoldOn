@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import numpy as np
 
-from holdon.data.external import Pose2D
+import pytest
+
+from holdon.data.external import Distance3D, Pose2D
 from holdon.data.wayup import Hold
-from holdon.models.rules import contact_masks, events_from_distances, track1_events
+from holdon.models.rules import (
+    contact_masks, events_from_distances, smooth_distances, track1_events, track3_events,
+)
 
 NAMES = ("left_wrist", "right_wrist", "left_ankle", "right_ankle")
 
@@ -60,3 +64,30 @@ def test_track1_hold_then_pass_through():
     xy[40:45] = (110, 10)  # 5 frames over hold 1 (hand passing) -> no contact
     events = track1_events(_pose(xy), holds, CFG)
     assert [(e.limb, e.hold_id, e.start_frame, e.end_frame) for e in events] == [("left_hand", "0", 5, 24)]
+
+
+def test_smooth_distances_median_keeps_gaps():
+    d = np.array([[0.0], [0.0], [9.0], [0.0], [np.nan], [1.0], [1.0]])
+    out = smooth_distances(d, 3)
+    assert out[2, 0] == 0.0                      # one-frame spike removed
+    assert np.isnan(out[4, 0])                   # gap stays a gap
+    assert out[5, 0] == 1.0                      # NaN neighbour ignored
+    assert smooth_distances(d, 1) is not None and np.array_equal(smooth_distances(d, 1), d, equal_nan=True)
+    with pytest.raises(ValueError):
+        smooth_distances(d, 4)
+
+
+CFG3 = {"distance_threshold_m": 0.05, "assign": "nearest", "min_duration_s": 0.5,
+        "merge_gap_frames": 2, "smoothing_frames": 1}
+
+
+def test_track3_events_threshold_duration_and_gaps():
+    t = 60
+    dist = np.full((t, 4, 2), 0.5, dtype=np.float32)
+    dist[5:25, 1, 0] = 0.02          # right hand on hold 0 for 20 frames (0.8 s) -> contact
+    dist[12:14, 1, 0] = np.nan       # 2 frames without a body inside it: merged
+    dist[40:45, 2, 1] = 0.0          # left foot passes hold 1 for 5 frames -> too short
+    d = Distance3D(video_id="p0_green", method="3d", hold_ids=("0", "1"), dist=dist)
+    events = track3_events(d, CFG3, fps=25.0)
+    assert [(e.limb, e.hold_id, e.start_frame, e.end_frame) for e in events] == [("right_hand", "0", 5, 24)]
+    assert track3_events(d, {**CFG3, "distance_threshold_m": 0.01}, fps=25.0) == []

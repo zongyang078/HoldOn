@@ -143,7 +143,13 @@ python3 scripts/check_depth_anchor.py --wham-dir data/interim/wham/wham-vitposeb
 **Depth anchoring.** WHAM's absolute depth puts the body 0.3–0.6 m behind the wall, so raw distances
 pick holds above the touched ones. `make_distance3d.py` therefore scales each frame's body about the
 camera centre (every 2D projection unchanged) so that the pelvis lies `depth_anchor.offset_m` (0.20 m)
-in front of the wall plane (`configs/track3.yaml`). The WHAM files themselves stay unchanged.
+in front of the wall plane (`configs/track3.yaml`). The WHAM files themselves stay unchanged. On all 22
+videos every leave-one-participant-out fold picks 0.20 m, with held-out frame F1 0.81
+([results/tables/track3_depth_anchor.md](../../results/tables/track3_depth_anchor.md)).
+
+**Current versions:** WHAM `wham-vitposebox_2026-12-03` (22 videos, made with `wham_colab.ipynb`), distance
+files `wham3d_2026-12-03` (`versions.distance3d`). `wham-vitposebox_2026-11-24` and `wham3d_2026-12-02` are
+2-video test versions.
 
 In Colab, after cell 4 (base environment, our package):
 

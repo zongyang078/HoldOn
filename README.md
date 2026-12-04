@@ -63,8 +63,9 @@ Download files to your disk; do not point `data/` at a synced Drive folder (slow
 - **3D line:** WHAM runs on the 2D line's ViTPose climber keypoints (`external/wham/run_wham.py`, Colab);
   wall pose (`holdon.preprocessing.homography`) and distance files (interfaces §6, `scripts/make_distance3d.py`).
   The depth bias ([phase2_results §9.6](docs/phase2_results.md)) is fixed by depth anchoring
-  (`depth_anchor` in `configs/track3.yaml`); `versions.distance3d` in `configs/paths.yaml` is set once WHAM
-  has run on all 22 videos, then Track 2 can add 3D features.
+  (`depth_anchor` in `configs/track3.yaml`). WHAM has run on all 22 videos (`wham-vitposebox_2026-12-03`);
+  the distance files `wham3d_2026-12-03` are on the Drive and set in `versions.distance3d`, so Track 2 can
+  add 3D features.
 
 ## Repository layout
 
@@ -80,7 +81,7 @@ Download files to your disk; do not point `data/` at a synced Drive folder (slow
 | `src/holdon/events.py` | shared contact-event format | done |
 | `scripts/` | thin command-line entry points (logic stays in `src/holdon/`): data install, pose checks, Track 1 tuning and figures, demo videos, evaluation, Track 2 | — |
 | `external/pose2d/` | 2D pose export, separate environment ([README](external/pose2d/README.md)) | done |
-| `external/wham/` | WHAM, separate environment ([README](external/wham/README.md)); runner on the 2D line's climber keypoints (done); depth anchoring to the wall | in progress |
+| `external/wham/` | WHAM, separate environment ([README](external/wham/README.md)); runner on the 2D line's climber keypoints and Colab notebook for all 22 videos (done); depth anchoring to the wall (done) | done |
 | `configs/` | paths, official data versions, per-track hyperparameters (YAML) | — |
 | `docs/` | [interfaces](docs/interfaces.md), [dataset schema](docs/dataset_schema.md), [pose format](docs/pose2d_format.md), [events](docs/event_format.md), [evaluation](docs/evaluation_protocol.md) | — |
 
@@ -124,12 +125,15 @@ them as needed.
 - 20 of the 22 `*_bolt_holes.json` files list the two top bolt holes in swapped order, so their stored
   `homography_mat` is wrong away from the four points. Track 1 and Track 2 do not use it; the 3D line repairs
   the order before computing the wall pose.
-- WHAM's absolute depth places the body 0.3–0.6 m behind the wall plane (`p3_orange`, `p8_orange`), so the
-  Phase 2 distances picked a hold above the labelled one. Fixed by depth anchoring (`configs/track3.yaml` →
-  `depth_anchor`): each frame's body is scaled about the camera centre so the pelvis lies 0.20 m in front of
-  the wall; the labelled hold becomes the nearest one in 79–88% of contact frames instead of 11–19%
-  ([results/tables/track3_depth_anchor.md](results/tables/track3_depth_anchor.md)). The 0.20 m offset was
-  chosen on two videos; re-check it on all 22 with `scripts/check_depth_anchor.py`.
+- WHAM's absolute depth places the body 0.3–0.6 m behind the wall plane (median body scale 0.69–0.84 on all
+  22 videos), so the Phase 2 distances picked a hold above the labelled one. Fixed by depth anchoring
+  (`configs/track3.yaml` → `depth_anchor`): each frame's body is scaled about the camera centre so the pelvis
+  lies 0.20 m in front of the wall. On all 22 videos the labelled hold becomes the nearest one in 88.4% of
+  contact frames on average (69–98% per video) instead of 11–30%; held-out frame F1 0.81 vs 0.17 for WHAM's
+  depth, 0.75 for the 2.5D fallback and 0.77 for limb anchoring. Every LOPO fold picks 0.20 m
+  ([results/tables/track3_depth_anchor.md](results/tables/track3_depth_anchor.md)).
+- Track 3 distances are weaker on the orange route (labelled hold nearest in 83.1% of contact frames on
+  average vs 93.7% on green; lowest `p5_orange` 69.0%, `p6_orange` 76.3%, `p3_orange` 78.9%).
 - `tests/data/test_archive.py::test_check_layout` fails on Windows only (path separator); all other tests pass there.
 - SMPL files (needed by WHAM) are licensed per person: whoever runs WHAM registers at smpl.is.tue.mpg.de.
   No other model needs an account; pose weights download automatically.

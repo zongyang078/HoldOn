@@ -4,7 +4,7 @@ Usage:
     python3 scripts/convert_kilter.py --init       # write a manifest template from original/
     python3 scripts/convert_kilter.py --check      # validate the manifest only
     python3 scripts/convert_kilter.py              # convert every row with a clip_id
-    python3 scripts/convert_kilter.py --only k01_c1_r1_30 --force
+    python3 scripts/convert_kilter.py --only k01_c1_r1 --force
 """
 
 from __future__ import annotations

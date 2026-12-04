@@ -1,4 +1,4 @@
-"""Event matching of docs/evaluation_protocol.md: temporal IoU and greedy one-to-one matching.
+"""Event matching of docs/interfaces.md §5: temporal IoU and greedy one-to-one matching.
 
 A prediction can match only a ground-truth event with the same limb and the same hold. Matching is
 greedy per video: predictions in descending score each take the unused eligible ground-truth event

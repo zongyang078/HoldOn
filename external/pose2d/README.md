@@ -2,7 +2,7 @@
 
 `run_pose2d.py` runs person detection + 2D pose on every processed The Way Up video and writes one
 `.npz` per video. The main package reads these files with `holdon.data.external.load_pose2d`; it never
-imports the pose libraries. File format: [docs/pose2d_format.md](../../docs/pose2d_format.md).
+imports the pose libraries. File format: [docs/interfaces.md §3](../../docs/interfaces.md).
 
 We avoid MMPose / mmcv (their builds rarely match current torch and CUDA). Both backends install with
 `pip3` alone:

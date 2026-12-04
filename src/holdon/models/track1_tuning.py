@@ -1,7 +1,7 @@
 """Leave-one-participant-out threshold tuning for Track 1.
 
 Scoring (matching, P / R / F1, macro average, tuning objective) comes from the shared
-``holdon.evaluation`` module (docs/evaluation_protocol.md); this module only expands the parameter
+``holdon.evaluation`` module (docs/interfaces.md §5); this module only expands the parameter
 grid and picks the best config on the training participants of each fold.
 """
 

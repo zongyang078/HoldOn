@@ -1,5 +1,7 @@
 # Hold On — Phase 2 Progress Report
 
+> **Frozen Phase 2 snapshot (submitted 2026-11-23).** Not updated any more; current numbers: [results.md](results.md), open problems: [known_issues.md](known_issues.md).
+
 **Hand/Foot–Hold Contact Detection from Monocular Climbing Video**
 CS 5330, Fall 2026 — Team 06: Zongyang Li, Yen-Wei Lin, Jinghong Yang
 

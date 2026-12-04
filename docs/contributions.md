@@ -1,0 +1,48 @@
+# Contributions
+
+Every member commits from their own GitHub account, so the commit history shows who wrote what; this page
+summarizes it per phase.
+
+| Member | Line | Owns |
+| --- | --- | --- |
+| Zongyang Li | 2D line | Data (The Way Up loading, Drive distribution), Track 1 baseline and fingertip variant, Kilter recording, labels and hold detection |
+| Yen-Wei Lin | Learning line | Evaluation module, Track 2 classifier, ablation, grouped analysis, failure gallery |
+| Jinghong Yang | 3D line | Track 3 (WHAM, wall homography, 3D distances), system integration, demo video |
+
+## Phase 3 (final implementation and evaluation, in progress)
+
+- **Zongyang Li:** Kilter recording (15 climbs, 6 climbers, 6 routes) and processing (HDR→SDR, constant
+  frame rate, manifest); two-plane board and hold annotation tool; contact labeling tool; 222 contact labels
+  on 14 clips; `kilter.zip` packaging and install; documentation restructure.
+- **Yen-Wei Lin:** —
+- **Jinghong Yang:** WHAM depth anchoring to the wall; WHAM on all 22 videos (Colab notebook); official
+  distance files `wham3d_2026-12-03`; Track 3 LOPO-tuned contact rule with error breakdown; two-plane
+  distances and board pose for Kilter.
+
+## Phase 2 (implementation and initial testing)
+
+- **Zongyang Li:** data and Drive distribution; 2D pose export (RTMW, ViTPose++) with climber selection, GCP
+  runs and validation; Track 1 baseline and fingertip/toe variant with LOPO tuning; first scoring code (now in
+  `holdon.evaluation`); ViTPose comparison; interfaces and documentation; figures, Track 1 demo videos and
+  slide material.
+- **Yen-Wei Lin:** evaluation module (scoring moved from Track 1 with identical numbers, `evaluate()`,
+  hands/feet, route, occlusion and experience breakdowns, `scripts/evaluate.py`); Track 2 v1 (candidate
+  limb–hold pairs, 2D overlap + stillness + temporal-context features, Nystroem SVM, LOPO with inner-fold
+  tuning, `scripts/run_track2.py`); Track 2 results and figures; Phase 2 progress report draft; presentation
+  slides.
+- **Jinghong Yang:** WHAM runner on the 2D line's climber keypoints (coverage on `p3_orange` 26% → 96% vs
+  WHAM's own tracker); wall pose with one shared focal length and the bolt-hole order fix; 3D limb-to-hold
+  distance module and the first distance files (`p3_orange`, `p8_orange`) with the depth-bias diagnosis; WHAM
+  Colab set-up.
+
+Phase 2 results and report material: [phase2_results.md](phase2_results.md),
+report: [phase2_report.md](phase2_report.md).
+
+## Phase 1 (proposal)
+
+- **Zongyang Li:** GitHub repository and environment; dataset setup (Drive sharing, loader, schema docs);
+  dataset and sample slides.
+- **Yen-Wei Lin:** evaluation protocol (metrics, leave-one-participant-out splits); related-work review;
+  project plan.
+- **Jinghong Yang:** problem definition; three-track method design; 3D feasibility study (WHAM, wall
+  homography).

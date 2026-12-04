@@ -1,6 +1,6 @@
-# Dataset schema — The Way Up
+# Dataset schema — The Way Up and Kilter
 
-Inspected on 2026-11-06 from the full Zenodo `dataset.zip` (all 22 recordings).
+The Way Up: inspected on 2026-11-06 from the full Zenodo `dataset.zip` (all 22 recordings). Kilter (our recordings): [last section](#kilter-self-recorded).
 Loader: `holdon.data.wayup`. Alignment images: `scripts/check_alignment.py` → `results/alignment/`.
 
 ## Folder layout
@@ -166,7 +166,7 @@ data/raw/kilter/
   (including unlit, off-route holds); occluded ranges mark frames where the limb is hidden (mostly
   by the climber's body). Label what the climber actually did, even against the route rules (e.g. a hand on a yellow
   foot hold). Label every contact, however short: as in The Way Up, all labeled events
-  count in the evaluation, `w` included ([evaluation_protocol.md](evaluation_protocol.md)).
+  count in the evaluation, `w` included ([interfaces.md §5](interfaces.md)).
 - Label summary (14 used clips): 222 events (115 hands, 107 feet), 18 `w` events (all feet; several
   beginners never pushed on the board), hands occluded in 47 events (41%), feet in 15; 6 events on
   the kicker; 4 matches (both hands on one hold); 8 re-placements on the same hold; 15 contacts

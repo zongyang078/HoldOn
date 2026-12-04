@@ -2,7 +2,7 @@
 
 Runs in the separate pose environment (see README.md), not in the main holdon environment,
 and deliberately does not import ``holdon``. The output format is documented in
-``docs/pose2d_format.md`` and read by ``holdon.data.external.load_pose2d``.
+``docs/interfaces.md §3`` and read by ``holdon.data.external.load_pose2d``.
 
 Pipeline per frame: YOLOX person detection (rtmlib) -> pick the climber's box (on the route, tracked
 over time; see select_climber) -> pose model on that single box. Both backends share the same
@@ -315,7 +315,7 @@ def write_manifest(out_dir: Path, args: argparse.Namespace, tag: str) -> None:
 
 ## Files
 
-`<video_id>.npz`: per-frame 2D keypoints, see docs/pose2d_format.md (format_version {FORMAT_VERSION}).
+`<video_id>.npz`: per-frame 2D keypoints, see docs/interfaces.md §3 (format_version {FORMAT_VERSION}).
 
 ## Notes
 

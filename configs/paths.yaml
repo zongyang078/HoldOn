@@ -13,7 +13,7 @@ checkpoints: checkpoints
 results: results
 
 
-# Shared archive on the team Google Drive (see README "Getting the data").
+# Shared archives on the team Google Drive (README "Quick start", scripts/install_data.py).
 shared:
   wayup_zip_sha256: d7215ab006eb6b834f0196a865836e39efea1497d20a95efb5bda4f04bb0e540
   kilter_zip_sha256: 93d96ec0c3ae190f1a33b108f46e857357d50281212b214beed5816175e90820  # scripts/package_kilter.py

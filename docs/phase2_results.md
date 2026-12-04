@@ -1,5 +1,7 @@
 # Phase 2 — results, facts and report plan
 
+> **Frozen Phase 2 snapshot (submitted 2026-11-23).** Not updated any more; current numbers: [results.md](results.md), open problems: [known_issues.md](known_issues.md).
+
 Source material for the Phase 2 progress report and the 20-minute presentation (due Nov 23, 2026).
 Whoever writes the report or slides: take numbers, captions and claims **from this file
 only**; each one names the file it comes from. Sections marked _pending_ are filled in by their owner.
@@ -20,7 +22,7 @@ Two separate submissions use this file:
 | Item | Value | Source |
 | --- | --- | --- |
 | Dataset | The Way Up (Maschek & Schedl, CVPRW 2025), 22 videos = 11 recordings × 2 routes, 720×1280, 25 fps | `docs/dataset_schema.md` |
-| Ground truth | 939 contact events (481 hand, 458 foot); 31 are wall pushes (`w`, no hold) | `docs/evaluation_protocol.md` |
+| Ground truth | 939 contact events (481 hand, 458 foot); 31 are wall pushes (`w`, no hold) | `docs/interfaces.md §5` |
 | Splits | leave-one-participant-out, 10 folds (`p2a` + `p2b` = one climber) | `docs/interfaces.md` §1 |
 | 2D pose version | `rtmw-x-384_2026-11-18` (official), `vitpose-plus-huge_2026-11-18` (paper comparison) | `configs/paths.yaml` |
 
@@ -96,7 +98,7 @@ Findings (each follows from the table above):
 **Comparison with the paper:** The Way Up reports about 86.6% (tIoU > 0) and 69% (tIoU > 0.5) *accuracy*
 for its ViTPose baseline; our closest setting (ViTPose++-H, wrist/ankle, LOPO-tuned) reaches F1 0.795
 (tIoU > 0) and 0.706 (tIoU ≥ 0.5). Their accuracy is defined differently from our F1, so present the two
-side by side as context only, never as a like-for-like comparison (`docs/evaluation_protocol.md`).
+side by side as context only, never as a like-for-like comparison (`docs/interfaces.md §5`).
 
 ## 5. Figures (`results/figures/`, made by `scripts/make_track1_figures.py`)
 
@@ -170,7 +172,7 @@ this is done by manual video review or force sensors built into holds, neither o
   `scripts/tune_track1.py` now imports it and reproduces its earlier `metrics.md` and `events_lopo.csv`
   byte for byte; `scripts/evaluate.py` on both Track 1 `events_lopo.csv` files gives exactly the
   tune_track1 all / hands / feet rows. (`results/tables/track1_*_breakdowns.md`)
-- **Breakdowns** (`docs/evaluation_protocol.md`): hands / feet (both sides filtered), route (macro over 11
+- **Breakdowns** (`docs/interfaces.md §5`): hands / feet (both sides filtered), route (macro over 11
   videos), occluded vs visible frame recall (ground-truth contact frames inside / outside `framesOccluded`
   covered by a same-limb, same-hold prediction, pooled over all events), climber experience (group averages
   only). Only one participant answered "less than 1 year", so that category is merged with "1-2 years"
@@ -394,14 +396,14 @@ every member presents part of the talk. Upload the slides and both demo videos t
 | 2 | 1 Problem & Motivation (50) | Hook and real-world example | 1.2 | 8 s raw clip + "which holds does the right hand touch?"; the coach's label rows; uses: competition scoring, coaching feedback, training logs; today manual review or instrumented holds | §8a, p8_orange 12–20 s and its label rows |
 | 3 | 1 | Why it is hard | 1 | hands occluded about half of their contact time; a hand passing in front of a hold looks like a grasp in 2D; research question | `track1_false_positive.jpg`, §6 |
 | 4 | 2 Existing Work & Solution (50) | Existing work | 0.8 | one row per work, the gap (keep short) | §8a |
-| 5 | 2 | Proposed solution and CV techniques | 1.5 | three tracks in one line each, same data / splits / evaluation; techniques and why: YOLOX (climber detection), RTMW (fingertips, toes) and ViTPose (paper baseline) pose, median filtering, homography + RANSAC (wall plane), optical flow (stillness), SVM / temporal model, WHAM (3D body) | §3, §8, `docs/PROJECT_CONTEXT.md` §1 |
+| 5 | 2 | Proposed solution and CV techniques | 1.5 | three tracks in one line each, same data / splits / evaluation; techniques and why: YOLOX (climber detection), RTMW (fingertips, toes) and ViTPose (paper baseline) pose, median filtering, homography + RANSAC (wall plane), optical flow (stillness), SVM / temporal model, WHAM (3D body) | §3, §8, `docs/agreements.md` §1 |
 | 6 | 3 Implementation & Demo (100) | System workflow / architecture | 1.3 | data-flow diagram video → pose / WHAM → contact events → one evaluation module; shared event format; versioned data on the Drive | `docs/interfaces.md` diagram |
 | 7 | 3 | Data and 2D pose pipeline | 1.2 | The Way Up (22 videos, 939 contacts); detect → pick the climber → 133 keypoints; one real keypoint frame; 95.7% validation (GCP details in the notes) | §1, §2 |
 | 8 | 3 | Track 1: implementation | 1 | clean → measure → assign → filter; ankle vs toe image (why toes); fair LOPO tuning | §3, §4 finding 1 |
 | 9 | 3 | **Demo: Track 1 on a full climb** | 1.5 | play `track1_p8_orange_0-39s.mp4`; explain the status band (green = agrees with the label) | §5 videos, `track1_overlay_p8_orange.jpg` as fallback |
 | 10 | 3 | Track 2: implementation and output | 1.2 | evaluation module; per-frame features (2D overlap, stillness, context), SVM, LOPO; timeline on a sample video | §9.1, §9.2, `track2_timeline_p8_orange.png` |
 | 11 | 3 | Track 3: implementation and output | 1.2 | WHAM body on a climbing video; wall plane from the homography; a limb-to-hold distance curve | §9 |
-| 12 | 4 Testing & Results (50) | How we test | 0.8 | LOPO by participant; event matching by limb + hold with tIoU 0 / 0.3 / 0.5; P / R / F1 macro over videos; pose validation (95.7% near labeled hold); 82 CPU unit tests | §1, §2, `docs/evaluation_protocol.md` |
+| 12 | 4 Testing & Results (50) | How we test | 0.8 | LOPO by participant; event matching by limb + hold with tIoU 0 / 0.3 / 0.5; P / R / F1 macro over videos; pose validation (95.7% near labeled hold); 82 CPU unit tests | §1, §2, `docs/interfaces.md §5` |
 | 13 | 4 | Track 1 results | 1 | results table (fingertip/toe vs wrist/ankle vs ViTPose vs untuned); paper numbers as context only | §4 table, comparison note |
 | 14 | 4 | Track 2 and Track 3 first results | 1 | Track 2 v1 vs Track 1 table (hand false contacts 91 → 38); Track 3 first output | §9.3, §9.6 |
 | 15 | 4 | What works, what needs improvement | 1 | works: feet with toe keypoints (F1 0.908), accurate intervals (mean tIoU 0.836); needs work: hand false positives (play `track1_p2a_green_17-27s.mp4`), missed climber high on the wall, contacts under 2 s | §4 findings, §6 |

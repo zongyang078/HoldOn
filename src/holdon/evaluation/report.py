@@ -71,7 +71,7 @@ def breakdown_report(
     n_wall = sum(le.event.hold_id == wayup.WALL_HOLD_ID for v in labeled_by_video.values() for le in v)
     lines = [f"# {title}", "",
              f"Macro average over {n_videos} videos; {n_pred} predicted and {n_gt} ground-truth events "
-             f"({n_wall} wall pushes `w`, never predicted, count as FN). Protocol: docs/evaluation_protocol.md.",
+             f"({n_wall} wall pushes `w`, never predicted, count as FN). Protocol: docs/interfaces.md §5.",
              "", "## All limbs, hands, feet", ""]
     limb_rows = grouped.by_limb_type(pred_by_video, labeled_by_video, thresholds)
     lines += metrics_table(list(limb_rows.items()), thresholds)

@@ -28,6 +28,9 @@ Hands / feet F1 at tIoU > 0:
 | 2 v1 | 0.899 | 0.931 |
 | 3 | 0.799 | 0.866 |
 
+All three tracks side by side on both datasets, from one script: [track comparison](../results/tables/track_comparison.md)
+(`scripts/compare_tracks.py`, `holdon.pipeline`; it reproduces the events of each track's own script exactly).
+
 Main findings so far:
 
 - **Fewer false hand contacts (the research question):** Track 2 v1 cuts false hand contacts at tIoU > 0
@@ -64,7 +67,7 @@ P / R / **F1**, macro over the 14 climbs:
 | 1 — RTMW wrist/ankle | 0.900 / 0.826 / **0.856** | 0.892 / 0.818 / **0.847** | 0.874 / 0.798 / **0.829** | [track1 kilter wrist_ankle](../results/tables/track1_rtmw-x-384-kilter_2026-12-04_wrist_ankle.md) |
 | 1 — ViTPose++-H wrist/ankle (paper setting) | 0.935 / 0.831 / **0.877** | 0.935 / 0.831 / **0.877** | 0.919 / 0.816 / **0.862** | [track1 kilter vitpose](../results/tables/track1_vitpose-plus-huge-kilter_2026-12-04_wrist_ankle.md) |
 | 1 — fingertip/toe on **detected** hold boxes | 0.875 / 0.645 / **0.740** | 0.856 / 0.629 / **0.723** | 0.833 / 0.607 / **0.700** | same table |
-| 2 | — | — | — | |
+| 2 v1 — SVM on 2D cues | 0.970 / 0.870 / **0.915** | 0.970 / 0.870 / **0.915** | 0.934 / 0.839 / **0.882** | [track comparison](../results/tables/track_comparison.md) |
 | 3 — 3D distance rule | 0.908 / 0.853 / **0.877** | 0.901 / 0.846 / **0.869** | 0.868 / 0.817 / **0.839** | [track3 kilter](../results/tables/track3_wham3d-kilter-f1065_2026-12-05_rule.md), [errors](../results/tables/track3_wham3d-kilter-f1065_2026-12-05_rule_errors.md) |
 
 Hands / feet F1 at tIoU > 0 (The Way Up in brackets):
@@ -75,6 +78,7 @@ Hands / feet F1 at tIoU > 0 (The Way Up in brackets):
 | wrist/ankle | 0.912 (0.847) | 0.811 (0.652) |
 | ViTPose wrist/ankle | 0.931 (0.872) | 0.828 (0.715) |
 | fingertip/toe, detected holds | 0.863 | 0.540 |
+| Track 2 v1 | 0.958 (0.899) | 0.874 (0.931) |
 | Track 3 rule | 0.924 (0.799) | 0.839 (0.866) |
 
 Findings:
@@ -91,6 +95,10 @@ Findings:
   (0.883). Its 3D distances do not drop when the hand is hidden: occluded hand frames are recalled at 0.980
   (visible 0.972), against 0.711 for Track 1. Feet stay weaker (0.839; occluded foot frames 0.745), and
   19 of its 29 false positives at tIoU ≥ 0.5 pick a neighbouring hold, none fires on an empty limb.
+- **Track 2 v1 transfers best** (first Kilter run, through `holdon.pipeline`: SVM trained on all 22 The Way Up
+  videos, decoding tuned there, Kilter RTMW pose): F1 0.915 / 0.915 / 0.882, hands 0.958 with 1 false hand
+  contact (Track 1: 7, Track 3: 5). Its weak spot is occluded feet (frame recall 0.521 vs 0.844 for Track 1).
+  Not yet reviewed by the learning line.
 - **Track 3 focal length:** the clips were filmed at 0.8× zoom (1065 px). A first run with the 1× camera's
   1450 px gave F1 0.871 / 0.864 / 0.844, within ±0.006, so the result does not hinge on the exact value.
 - **Without manual hold boxes:** with the HSV-detected boxes hands stay close (F1 0.863 vs 0.900) while

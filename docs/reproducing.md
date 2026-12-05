@@ -25,6 +25,8 @@ under `data/`. Outputs under `results/<track>/` are git-ignored; the tables quot
 | Track 3 distance files | `python3 scripts/make_distance3d.py --wham-dir data/interim/wham/<version>` | `data/processed/distance3d/wham3d_<date>/` |
 | Track 3 depth-anchoring comparison | `python3 scripts/check_depth_anchor.py --wham-dir data/interim/wham/<version>` | `results/tables/track3_depth_anchor.md` |
 | Track 3, 3D distance rule (LOPO-tuned) | `python3 scripts/run_track3.py` | `results/track3/wham3d_2026-12-03_rule/metrics.md`, `errors.md` |
+| All tracks on one video (fitted without its participant) | `python3 scripts/detect_contacts.py --video p3_orange` | `results/pipeline/p3_orange/` (`track<N>_events.csv`, `summary.md`) |
+| Three-track comparison, The Way Up + Kilter (CPU, ~20 min) | `python3 scripts/compare_tracks.py` | `results/tables/track_comparison.md`, `results/pipeline/<dataset>/` |
 | Score any run (all / hands / feet, route, occlusion, experience) | `python3 scripts/evaluate.py results/<track>/<run>/events_lopo.csv` | `metrics.md` next to the events file (`--out` to rename) |
 
 ## Kilter

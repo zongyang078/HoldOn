@@ -28,8 +28,10 @@ Macro F1 over the 22 The Way Up videos, held-out LOPO predictions:
 Track 2 cuts false hand contacts from 91 to 38; Track 3 recalls more occluded hand frames than Track 1.
 On our own Kilter recordings (14 climbs, nothing retuned) Track 1 reaches F1 0.883 / 0.871 / 0.860, and
 with hold boxes detected automatically from the LED colours hands stay at F1 0.863. Track 3 reaches
-0.877 / 0.869 / 0.839 there and recalls occluded hand frames at 0.980 (Track 1: 0.711).
-Breakdowns, findings and the Kilter cross-dataset test: [docs/results.md](docs/results.md).
+0.877 / 0.869 / 0.839 there and recalls occluded hand frames at 0.980 (Track 1: 0.711); Track 2 v1
+transfers best (0.915 / 0.915 / 0.882).
+Breakdowns, findings and the Kilter cross-dataset test: [docs/results.md](docs/results.md); all tracks on both
+datasets in one table: [track_comparison.md](results/tables/track_comparison.md).
 
 ## Quick start
 
@@ -50,6 +52,10 @@ python3 scripts/install_data.py ~/Downloads/kilter.zip  # optional, Kilter test 
 python3 scripts/tune_track1.py --keypoints fingertip_toe   # Track 1, needs pose files
 python3 scripts/run_track2.py                              # Track 2 v1, needs pose files (CPU, ~3 min)
 python3 scripts/run_track3.py                              # Track 3, needs distance files
+
+# 5. All tracks through one interface (holdon.pipeline)
+python3 scripts/detect_contacts.py --video p3_orange       # one video (or a Kilter clip id, e.g. k07_c2_r3)
+python3 scripts/compare_tracks.py                          # all tracks x The Way Up + Kilter -> results/tables/track_comparison.md
 ```
 
 Drive: [data/](https://drive.google.com/drive/folders/14LDiwWxDYSHDEanNLgf-o8uWpW3GYr23) ·
@@ -71,7 +77,7 @@ Each section below links its details; in addition:
 
 | Path | Contents |
 | --- | --- |
-| `src/holdon/` | the package: `data/` (The Way Up and Kilter loaders, archives, video I/O, pose / distance readers, LOPO splits), `preprocessing/` (keypoint smoothing, wall pose), `features/` (2D overlap, stillness, 3D distances, Track 2 tables), `models/` (shared contact rule and decoding, Track 1 / 2 / 3, Kilter hold detection), `training/` (Track 2 LOPO training), `evaluation/` (matching, metrics, breakdowns, reports), `visualization/` (timelines, overlays, Kilter annotation and labeling tools), `events.py` (shared event format) |
+| `src/holdon/` | the package: `data/` (The Way Up and Kilter loaders, archives, video I/O, pose / distance readers, LOPO splits), `preprocessing/` (keypoint smoothing, wall pose), `features/` (2D overlap, stillness, 3D distances, Track 2 tables), `models/` (shared contact rule and decoding, Track 1 / 2 / 3, Kilter hold detection), `training/` (Track 2 LOPO training), `pipeline.py` (system integration: fit any track on The Way Up, predict any video), `evaluation/` (matching, metrics, breakdowns, reports), `visualization/` (timelines, overlays, Kilter annotation and labeling tools), `events.py` (shared event format) |
 | `scripts/` | thin command-line entry points, one per task (list with commands: [docs/reproducing.md](docs/reproducing.md)) |
 | `external/` | code that runs in its own environment and writes files: `pose2d/` (RTMW, ViTPose), `wham/` (WHAM, Colab) |
 | `configs/` | paths, official data versions, per-track hyperparameters (YAML) |

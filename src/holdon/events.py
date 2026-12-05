@@ -1,6 +1,6 @@
 """Shared contact-event format used by every track and by the evaluation module.
 
-The format is specified in docs/event_format.md. Changing it requires team agreement.
+The format is specified in docs/interfaces.md §4. Changing it requires team agreement.
 """
 
 from __future__ import annotations

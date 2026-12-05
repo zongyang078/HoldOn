@@ -1,0 +1,97 @@
+# Results
+
+Current numbers of every track, one place. Protocol: [interfaces.md §5](interfaces.md)
+(macro average over the 22 The Way Up videos, held-out leave-one-participant-out predictions only,
+939 labelled contacts including 31 wall pushes `w` that no track predicts). Each row links the full
+table in `results/tables/` (hands / feet, route, occlusion and experience breakdowns, chosen parameters).
+How to rerun: [reproducing.md](reproducing.md).
+
+## The Way Up — three tracks
+
+P / R / **F1**:
+
+| Track (run) | tIoU > 0 | tIoU ≥ 0.3 | tIoU ≥ 0.5 | Table |
+| --- | --- | --- | --- | --- |
+| 1 — 2D rule, RTMW fingertip/toe | 0.890 / 0.848 / **0.864** | 0.869 / 0.827 / **0.844** | 0.814 / 0.773 / **0.790** | [track1 fingertip_toe](../results/tables/track1_rtmw-x-384_2026-11-18_fingertip_toe.md) |
+| 1 — 2D rule, RTMW wrist/ankle | 0.757 / 0.755 / **0.752** | 0.737 / 0.734 / **0.731** | 0.654 / 0.649 / **0.648** | [track1 wrist_ankle](../results/tables/track1_rtmw-x-384_2026-11-18_wrist_ankle.md) |
+| 1 — 2D rule, ViTPose++-H wrist/ankle (paper setting) | 0.799 / 0.796 / **0.795** | 0.774 / 0.771 / **0.770** | 0.711 / 0.706 / **0.706** | [track1 vitpose](../results/tables/track1_vitpose-plus-huge_2026-11-18_wrist_ankle.md) |
+| 2 v1 — SVM on 2D overlap + stillness | 0.947 / 0.887 / **0.915** | 0.928 / 0.869 / **0.896** | 0.883 / 0.828 / **0.853** | [track2 v1](../results/tables/track2_rtmw-x-384_2026-11-18_v1.md) |
+| 3 — 3D distance rule (WHAM, depth-anchored) | 0.850 / 0.821 / **0.831** | 0.826 / 0.797 / **0.807** | 0.747 / 0.719 / **0.729** | [track3 rule](../results/tables/track3_wham3d_2026-12-03_rule.md), [errors](../results/tables/track3_wham3d_2026-12-03_rule_errors.md) |
+
+Hands / feet F1 at tIoU > 0:
+
+| Track | hands | feet |
+| --- | --- | --- |
+| 1 fingertip/toe | 0.828 | 0.908 |
+| 1 wrist/ankle | 0.847 | 0.652 |
+| 1 ViTPose wrist/ankle | 0.872 | 0.715 |
+| 2 v1 | 0.899 | 0.931 |
+| 3 | 0.799 | 0.866 |
+
+Main findings so far:
+
+- **Fewer false hand contacts (the research question):** Track 2 v1 cuts false hand contacts at tIoU > 0
+  from 91 (Track 1 fingertips) to 38 while finding more correct ones (422 vs 401 of 481).
+- **Toes fix the feet in Track 1:** foot F1 0.652 (ankle) → 0.908 (toes); for hands the wrist is better.
+- **Track 3** is below Track 1 overall but recalls more occluded hand frames (0.820 vs 0.779) and makes only
+  10 predictions while the limb touches nothing; most of its errors pick a neighbouring hold, mainly on the
+  denser orange route (F1 0.800 vs 0.863 on green).
+- **Minimum duration:** the LOPO folds pick 2.0 s for Track 1 and Track 3 and 1.0 s for Track 2, so contacts
+  shorter than that are missed (Track 1: 137 of 939).
+- **Paper:** The Way Up reports ~86.6% / ~69% *accuracy* (tIoU > 0 / > 0.5) for its ViTPose baseline; our
+  closest setting reaches F1 0.795 / 0.706. Different metrics: context only, not a like-for-like comparison.
+
+Supporting analyses: [Track 3 depth anchoring](../results/tables/track3_depth_anchor.md),
+[Track 3 wall pose](../results/tables/track3_wall_pose.md),
+[Track 2 candidate coverage](../results/tables/track2_rtmw-x-384_2026-11-18_v1_candidates.md),
+[Track 1 breakdowns](../results/tables/track1_rtmw-x-384_2026-11-18_fingertip_toe_breakdowns.md).
+Figures: `results/figures/`. Phase 2 write-up (frozen): [phase2_results.md](phase2_results.md).
+
+## Kilter — cross-dataset test
+
+14 Kilter climbs (6 climbers, 6 routes, 222 labelled contacts incl. 18 wall pushes `w`, so recall cannot
+exceed ~0.92; [dataset_schema.md](dataset_schema.md) "Kilter"). Nothing is tuned on Kilter: Track 1 uses
+the config that the LOPO grid picks on **all** 22 The Way Up videos (`scripts/kilter_track1.py`), with the
+Kilter pose files `rtmw-x-384-kilter_2026-12-04` (RTMW) and `vitpose-plus-huge-kilter_2026-12-04` (ViTPose).
+
+P / R / **F1**, macro over the 14 climbs:
+
+| Track (run) | tIoU > 0 | tIoU ≥ 0.3 | tIoU ≥ 0.5 | Table |
+| --- | --- | --- | --- | --- |
+| 1 — RTMW fingertip/toe | 0.941 / 0.838 / **0.883** | 0.929 / 0.826 / **0.871** | 0.919 / 0.814 / **0.860** | [track1 kilter fingertip_toe](../results/tables/track1_rtmw-x-384-kilter_2026-12-04_fingertip_toe.md) |
+| 1 — RTMW wrist/ankle | 0.900 / 0.826 / **0.856** | 0.892 / 0.818 / **0.847** | 0.874 / 0.798 / **0.829** | [track1 kilter wrist_ankle](../results/tables/track1_rtmw-x-384-kilter_2026-12-04_wrist_ankle.md) |
+| 1 — ViTPose++-H wrist/ankle (paper setting) | 0.935 / 0.831 / **0.877** | 0.935 / 0.831 / **0.877** | 0.919 / 0.816 / **0.862** | [track1 kilter vitpose](../results/tables/track1_vitpose-plus-huge-kilter_2026-12-04_wrist_ankle.md) |
+| 1 — fingertip/toe on **detected** hold boxes | 0.875 / 0.645 / **0.740** | 0.856 / 0.629 / **0.723** | 0.833 / 0.607 / **0.700** | same table |
+| 2 | — | — | — | |
+| 3 | — | — | — | |
+
+Hands / feet F1 at tIoU > 0 (The Way Up in brackets):
+
+| Track 1 run | hands | feet |
+| --- | --- | --- |
+| fingertip/toe | 0.900 (0.828) | 0.878 (0.908) |
+| wrist/ankle | 0.912 (0.847) | 0.811 (0.652) |
+| ViTPose wrist/ankle | 0.931 (0.872) | 0.828 (0.715) |
+| fingertip/toe, detected holds | 0.863 | 0.540 |
+
+Findings:
+
+- **Track 1 transfers without retuning:** F1 0.883 on Kilter vs 0.864 on The Way Up (fingertip/toe; every
+  pose variant holds or gains). This shows no loss on new data, not better generalization: Kilter
+  is easier in some ways (easy routes, one climber, larger holds in pixels) and harder in others (new board,
+  camera, resolution, beginners). The pattern of The Way Up holds: wrists are better for hands, toes for feet.
+- **Pixel threshold:** Kilter holds and climbers are ~1.9× larger in pixels (1080×1920, closer camera).
+  Scaling `distance_px` by the climber-height ratio (20 → 38 px, computed from pose boxes, not labels) does
+  not help (F1 0.870 vs 0.883), so the unchanged config is reported.
+- **Occlusion:** frame recall 0.741 on occluded vs 0.936 on visible contact frames (hands 0.711 vs 0.965).
+- **Without manual hold boxes:** with the HSV-detected boxes hands stay close (F1 0.863 vs 0.900) while
+  feet drop to 0.540, because half of the pale yellow foot LEDs are not detected (below).
+
+### Kilter hold detection (HSV LED colour)
+
+`scripts/detect_kilter_holds.py`, thresholds set on routes r1 and r3 only
+([table](../results/tables/kilter_hold_detection.md), [figure](../results/figures/kilter_hold_detection_r4.jpg)).
+Held-out routes r2, r4–r6: precision 0.95, recall 0.76, every matched box has the right role, mean IoU 0.60
+(the detection covers the lit LED ring, the manual box the whole hold). Per role recall: start 0.88, any 1.00,
+finish 0.67, foot 0.50. One choice was made after seeing all six routes: a smaller closing kernel for
+the hand colours (11 px instead of 15 px), motivated by two adjacent start holds merging on the dev route r3.

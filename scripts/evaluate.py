@@ -26,7 +26,7 @@ from holdon.events import read_events
 def main() -> None:
     """Entry point."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("events", help="events CSV (docs/event_format.md) with predictions for all videos")
+    parser.add_argument("events", help="events CSV (docs/interfaces.md §4) with predictions for all videos")
     parser.add_argument("--eval-config", default="configs/eval.yaml")
     parser.add_argument("--paths", default="configs/paths.yaml")
     parser.add_argument("--out", default="metrics.md", help="file name written next to the events file")

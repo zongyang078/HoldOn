@@ -29,3 +29,27 @@ def test_lopo_tune_picks_config_on_training_participants_only():
     # holding out p1, training on p2a+p2b prefers "bad", which then fails on p1
     assert result.chosen == {1: {"mode": "bad"}, 2: {"mode": "good"}}
     assert result.test_predictions["p1_green"][0].start_frame == 50
+
+
+def test_tune_on_all_picks_best_over_every_video():
+    from holdon.models.track1_tuning import tune_on_all
+
+    videos = ["a", "b", "c"]
+    gt = {v: [ev(0, 9, vid=v)] for v in videos}
+
+    def predict(vid, cfg):  # "x" is right on a only, "y" on b and c
+        right = (cfg["mode"] == "x") == (vid == "a")
+        return [ev(0, 9, vid=vid)] if right else [ev(50, 59, vid=vid)]
+
+    assert tune_on_all(videos, predict, gt, [{"mode": "x"}, {"mode": "y"}], [0.5], "mean_f1") == 1
+
+
+def test_median_climber_height_skips_missing_frames_and_videos():
+    import numpy as np
+
+    from holdon.models.track1_tuning import median_climber_height
+
+    a = np.array([[0, 0, 10, 100], [0, 0, 10, 300], [np.nan] * 4], dtype=np.float32)  # median 200
+    b = np.array([[0, 50, 10, 450]], dtype=np.float32)                                   # 400
+    empty = np.full((3, 4), np.nan, dtype=np.float32)
+    assert median_climber_height([a, b, empty]) == 300.0

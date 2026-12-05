@@ -1,4 +1,4 @@
-"""Precision / recall / F1 per video and their macro average (docs/evaluation_protocol.md).
+"""Precision / recall / F1 per video and their macro average (docs/interfaces.md §5).
 
 Per video: ``P = TP / (TP + FP)``, ``R = TP / (TP + FN)``, ``F1 = 2PR / (P + R)``, each 0 when its
 denominator is 0. Macro average over videos (every video weighs the same, none is skipped). Mean

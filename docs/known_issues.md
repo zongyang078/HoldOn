@@ -33,8 +33,10 @@ Dataset quirks (`p2a` / `p2b` are one climber, an unparseable label row, a missi
 - **Kilter focal length cannot be fitted from the board corners.** The main panel appears almost
   fronto-parallel (camera pitched up at the 15° overhang), so `scripts/kilter_wall_pose.py` runs to the edge
   of its search range and finds ~0° tilt. Use the lens instead: iPhone 15 Pro at 0.8× zoom from about 3–4 m,
-  roughly 1000–1150 px on the 1920 px side (`configs/track3.yaml` → `kilter.focal_length_px`); its "main
-  tilt ≈ 15°" check assumes a level camera and does not apply.
+  roughly 1000–1150 px on the 1920 px side; Track 3 uses 1065 px (`configs/track3.yaml` →
+  `kilter.focal_length_px`), which puts the camera 4.2 m from the main panel (5.7 m at the 1× camera's
+  1450 px). Its "main tilt ≈ 15°" check assumes a level camera and does not apply. The ~10 cm gap and ~1–2°
+  fold fitted at the hinge are below what this head-on view resolves, so the kicker (4 holds) is approximate.
 
 ## Kilter data
 

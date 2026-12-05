@@ -48,7 +48,8 @@ Supporting analyses: [Track 3 depth anchoring](../results/tables/track3_depth_an
 [Track 3 wall pose](../results/tables/track3_wall_pose.md),
 [Track 2 candidate coverage](../results/tables/track2_rtmw-x-384_2026-11-18_v1_candidates.md),
 [Track 1 breakdowns](../results/tables/track1_rtmw-x-384_2026-11-18_fingertip_toe_breakdowns.md).
-Figures: `results/figures/`. Phase 2 write-up (frozen): [phase2_results.md](phase2_results.md).
+Figures: `results/figures/` (all tracks against the labels over a whole video: `timeline_p5_orange.png`,
+`timeline_p6_orange.png`, `timeline_k09_c5_r3.png`, from `scripts/make_demo.py`). Phase 2 write-up (frozen): [phase2_results.md](phase2_results.md).
 
 ## Kilter — cross-dataset test
 

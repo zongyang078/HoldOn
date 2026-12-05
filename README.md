@@ -56,6 +56,10 @@ python3 scripts/run_track3.py                              # Track 3, needs dist
 # 5. All tracks through one interface (holdon.pipeline)
 python3 scripts/detect_contacts.py --video p3_orange       # one video (or a Kilter clip id, e.g. k07_c2_r3)
 python3 scripts/compare_tracks.py                          # all tracks x The Way Up + Kilter -> results/tables/track_comparison.md
+
+# 6. Timelines and demo video (after step 5)
+python3 scripts/make_demo.py --video p5_orange --start 37 --end 57   # overlay clip + results/figures/timeline_p5_orange.png
+python3 scripts/assemble_demo.py                           # title cards + clips of configs/demo.yaml -> results/videos/holdon_demo.mp4
 ```
 
 Drive: [data/](https://drive.google.com/drive/folders/14LDiwWxDYSHDEanNLgf-o8uWpW3GYr23) ·
@@ -77,7 +81,7 @@ Each section below links its details; in addition:
 
 | Path | Contents |
 | --- | --- |
-| `src/holdon/` | the package: `data/` (The Way Up and Kilter loaders, archives, video I/O, pose / distance readers, LOPO splits), `preprocessing/` (keypoint smoothing, wall pose), `features/` (2D overlap, stillness, 3D distances, Track 2 tables), `models/` (shared contact rule and decoding, Track 1 / 2 / 3, Kilter hold detection), `training/` (Track 2 LOPO training), `pipeline.py` (system integration: fit any track on The Way Up, predict any video), `evaluation/` (matching, metrics, breakdowns, reports), `visualization/` (timelines, overlays, Kilter annotation and labeling tools), `events.py` (shared event format) |
+| `src/holdon/` | the package: `data/` (The Way Up and Kilter loaders, archives, video I/O, pose / distance readers, LOPO splits), `preprocessing/` (keypoint smoothing, wall pose), `features/` (2D overlap, stillness, 3D distances, Track 2 tables), `models/` (shared contact rule and decoding, Track 1 / 2 / 3, Kilter hold detection), `training/` (Track 2 LOPO training), `pipeline.py` (system integration: fit any track on The Way Up, predict any video), `evaluation/` (matching, metrics, breakdowns, reports), `visualization/` (timelines, overlays, demo video frames, Kilter annotation and labeling tools), `events.py` (shared event format) |
 | `scripts/` | thin command-line entry points, one per task (list with commands: [docs/reproducing.md](docs/reproducing.md)) |
 | `external/` | code that runs in its own environment and writes files: `pose2d/` (RTMW, ViTPose), `wham/` (WHAM, Colab) |
 | `configs/` | paths, official data versions, per-track hyperparameters (YAML) |

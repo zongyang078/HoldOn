@@ -147,11 +147,12 @@ Track 3's distances to Track 2 as features (learning line) is the natural way to
 - **Overlay clips** (`scripts/make_demo.py`, 1920×1080): the video with the labelled holds (orange) and each
   track's holds (Track 1 magenta, Track 2 blue, Track 3 green), a table per limb with Track 3's 3D distance,
   and the timeline with a moving cursor.
-- **Demo video** (`scripts/assemble_demo.py`, `configs/demo.yaml`, 85 s, draft): title card; a dense-route
+- **Demo video** (`scripts/assemble_demo.py`, `configs/demo.yaml`, 95 s, draft): title card; a dense-route
   clip where Tracks 1 and 3 report false hand contacts and Track 2 avoids most (p5 orange, 37–57 s); an
-  occluded hand that only Track 3 keeps on its hold (p6 orange, 50–70 s); our own phone video (Kilter k09,
+  occluded hand that Track 3 keeps on its hold while Track 1 loses it (p6 orange, 50–70 s); our own phone video (Kilter k09,
   0–20 s); results card. The clips were chosen from the events: the windows with the most Track 1 false hand
-  contacts that Track 2 avoids, and the most occluded hand frames that Track 3 recalls and Track 1 misses.
+  contacts that Track 2 avoids, and the most occluded hand frames that Track 3 recalls and Track 1 misses. Each clip freezes for 2 s at one such moment, with a caption naming
+  the labelled hold and each track's hold (checked against the labels and events at that frame).
 
 ## 6. Limitations and future work (3D line)
 

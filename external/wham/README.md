@@ -157,7 +157,8 @@ checks it (`scripts/kilter_wall_pose.py`). The board is two planes (main panel a
 a wrong assumption) and is kept only as a sensitivity check.
 
 **Current versions:** WHAM `wham-vitposebox_2026-12-03` (22 videos, made with `wham_colab.ipynb`), distance
-files `wham3d_2026-12-03` (`versions.distance3d`). `wham-vitposebox_2026-11-24` and `wham3d_2026-12-02` are
+files `wham3d_2026-12-03` (`versions.distance3d`); Kilter: WHAM `wham-kilter-f1065_2026-12-05`, distance files
+`wham3d-kilter-f1065_2026-12-05` (`versions.distance3d_kilter`). `wham-vitposebox_2026-11-24` and `wham3d_2026-12-02` are
 2-video test versions.
 
 In Colab, after cell 4 (base environment, our package):

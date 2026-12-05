@@ -23,7 +23,7 @@ summarizes it per phase.
   (`wham3d-kilter-f1065_2026-12-05`); Track 3 cross-dataset test; system integration (`holdon.pipeline`,
   `scripts/detect_contacts.py`, `scripts/compare_tracks.py`, Track 2 fit / predict split, check that every
   track's events are reproduced exactly); three-track comparison on both datasets (first Kilter run of
-  Track 2); multi-track timelines, overlay clips and the draft demo video; tests for the 3D line, the
+  Track 2); multi-track timelines, overlay clips and the demo video; tests for the 3D line, the
   pipeline and the demo tools; Windows fix of the archive layout check.
 
 ## Phase 2 (implementation and initial testing)

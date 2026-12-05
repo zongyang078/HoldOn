@@ -1,6 +1,6 @@
 # Track 3 — wham3d_2026-12-03, rule (3D distance rule, LOPO)
 
-Macro average over 22 videos; 913 predicted and 939 ground-truth events (31 wall pushes `w`, never predicted, count as FN). Protocol: docs/evaluation_protocol.md.
+Macro average over 22 videos; 913 predicted and 939 ground-truth events (31 wall pushes `w`, never predicted, count as FN). Protocol: docs/interfaces.md §5.
 
 ## All limbs, hands, feet
 

@@ -401,7 +401,7 @@ def write_manifest(out_dir: Path, args: argparse.Namespace, wham: Wham, lines: l
 
 `<video_id>.npz`: per-frame SMPL body in the camera frame (metres), NaN where WHAM has no output.
 Keys and conventions: external/wham/README.md. Limb vertices (count): {counts}.
-Intrinsics: focal {args.focal} px (configs/track3.yaml, fitted to the {'board corners' if args.clips_dir else 'bolt holes'}), principal point at the image centre.
+Intrinsics: focal {args.focal} px ({'configs/track3.yaml kilter.focal_length_px, iPhone lens value (the board corners cannot pin it)' if args.clips_dir else 'configs/track3.yaml, fitted to the bolt holes'}), principal point at the image centre.
 
 ## Notes
 

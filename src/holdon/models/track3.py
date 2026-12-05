@@ -108,8 +108,12 @@ def hold_spacing_px(holds: Sequence[Hold]) -> tuple[float, float]:
 def errors_report(
     preds: Mapping[str, Sequence[ContactEvent]], gt: Mapping[str, Sequence[ContactEvent]],
     dists: Mapping[str, Distance3D], holds: Mapping[str, Sequence[Hold]], threshold: float, title: str,
+    predictions: str = "Held-out predictions (LOPO)", frame_size: str = "720×1280",
 ) -> list[str]:
-    """Markdown: error kinds per route at one tIoU threshold, and hold density per route."""
+    """Markdown: error kinds per route at one tIoU threshold, and hold density per route.
+
+    ``predictions`` describes where the predictions come from, ``frame_size`` the video size of the pixels.
+    """
     routes = sorted({grouped.route_of(v) for v in gt})
     counts = {r: Counter() for r in routes}
     spacing: dict[str, list[tuple[int, float, float]]] = {r: [] for r in routes}
@@ -118,13 +122,13 @@ def errors_report(
         counts[r] += error_breakdown(preds.get(vid, []), gt[vid], dists[vid], threshold)
         spacing[r].append((len(holds[vid]), *hold_spacing_px(holds[vid])))
     lines = [f"# {title}", "",
-             f"Held-out predictions (LOPO), tIoU {threshold_label(threshold)}. Unmatched events are classified "
+             f"{predictions}, tIoU {threshold_label(threshold)}. Unmatched events are classified "
              "by what the same limb does at the same time in the ground truth (FP) or in the predictions (FN).",
              "", "| Kind | " + " | ".join(routes) + " | all |", "|" + " --- |" * (len(routes) + 2)]
     for kind in ERROR_KINDS:
         lines.append(f"| {kind} | " + " | ".join(str(counts[r][kind]) for r in routes)
                      + f" | {sum(counts[r][kind] for r in routes)} |")
-    lines += ["", "Hold density (medians over the route's videos; pixels in the 720×1280 video):", "",
+    lines += ["", f"Hold density (medians over the route's videos; pixels in the {frame_size} video):", "",
               "| Route | holds per video | nearest other hold (centre distance) | box size |",
               "| --- | --- | --- | --- |"]
     for r in routes:
@@ -253,11 +257,13 @@ def run_track3_kilter(cfg: dict[str, Any], eval_cfg: Mapping[str, Any], paths: M
     chosen = {k: _dotted(best, k) for k in grid}
     logger.info("tuned on %d The Way Up videos (%s %.3f): %s", len(labeled), tuning["objective"], max(scores), chosen)
 
-    k_labeled, k_dists, k_holds = {}, {}, {}
+    k_labeled, k_dists, k_holds, k_sizes = {}, {}, {}, set()
     for path in sorted((dist_root / kilter_version).glob("*.npz")):
         d = load_distance3d(path)
         clip = d.video_id
-        n = video_info(kilter_root / "clips" / f"{clip}.mp4").num_frames
+        info = video_info(kilter_root / "clips" / f"{clip}.mp4")
+        n = info.num_frames
+        k_sizes.add(f"{info.width}×{info.height}")
         if d.num_frames != n:
             raise ValueError(f"{clip}: distance file has {d.num_frames} frames, clip {n}")
         k_dists[clip] = d
@@ -265,6 +271,7 @@ def run_track3_kilter(cfg: dict[str, Any], eval_cfg: Mapping[str, Any], paths: M
         k_holds[clip] = wayup.load_holds(kilter_root / "annotations" / f"{kilter3d.route_of(clip)}_routeAnnotation.json")
     if not k_dists:
         raise ValueError(f"no distance files in {dist_root / kilter_version}")
+    k_size = " / ".join(sorted(k_sizes))
     k_predict = make_predictor(k_dists, [best])
     preds = {clip: k_predict(clip, best) for clip in k_dists}
     k_gt = {clip: [le.event for le in k_labeled[clip]] for clip in k_labeled}
@@ -284,7 +291,8 @@ def run_track3_kilter(cfg: dict[str, Any], eval_cfg: Mapping[str, Any], paths: M
               *metrics_table([("The Way Up, all", wayup_m)], thresholds)]
     (out_dir / "metrics.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     errors = errors_report(preds, k_gt, k_dists, k_holds, thresholds[-1],
-                           title=f"Track 3 errors on Kilter — {kilter_version}, {cfg['run_name']}")
+                           title=f"Track 3 errors on Kilter — {kilter_version}, {cfg['run_name']}",
+                           predictions="Config tuned on The Way Up, applied unchanged", frame_size=k_size)
     (out_dir / "errors.md").write_text("\n".join(errors) + "\n", encoding="utf-8")
     logger.info("wrote %s", out_dir)
     return out_dir

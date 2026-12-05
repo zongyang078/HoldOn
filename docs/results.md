@@ -53,6 +53,8 @@ Figures: `results/figures/`. Phase 2 write-up (frozen): [phase2_results.md](phas
 exceed ~0.92; [dataset_schema.md](dataset_schema.md) "Kilter"). Nothing is tuned on Kilter: Track 1 uses
 the config that the LOPO grid picks on **all** 22 The Way Up videos (`scripts/kilter_track1.py`), with the
 Kilter pose files `rtmw-x-384-kilter_2026-12-04` (RTMW) and `vitpose-plus-huge-kilter_2026-12-04` (ViTPose).
+Track 3 does the same with its rule (`scripts/run_track3.py --kilter-version`) on the WHAM distance files
+`wham3d-kilter-f1065_2026-12-05` (two board planes, iPhone focal length 1065 px).
 
 P / R / **F1**, macro over the 14 climbs:
 
@@ -63,16 +65,17 @@ P / R / **F1**, macro over the 14 climbs:
 | 1 — ViTPose++-H wrist/ankle (paper setting) | 0.935 / 0.831 / **0.877** | 0.935 / 0.831 / **0.877** | 0.919 / 0.816 / **0.862** | [track1 kilter vitpose](../results/tables/track1_vitpose-plus-huge-kilter_2026-12-04_wrist_ankle.md) |
 | 1 — fingertip/toe on **detected** hold boxes | 0.875 / 0.645 / **0.740** | 0.856 / 0.629 / **0.723** | 0.833 / 0.607 / **0.700** | same table |
 | 2 | — | — | — | |
-| 3 | — | — | — | |
+| 3 — 3D distance rule | 0.908 / 0.853 / **0.877** | 0.901 / 0.846 / **0.869** | 0.868 / 0.817 / **0.839** | [track3 kilter](../results/tables/track3_wham3d-kilter-f1065_2026-12-05_rule.md), [errors](../results/tables/track3_wham3d-kilter-f1065_2026-12-05_rule_errors.md) |
 
 Hands / feet F1 at tIoU > 0 (The Way Up in brackets):
 
-| Track 1 run | hands | feet |
+| Run | hands | feet |
 | --- | --- | --- |
 | fingertip/toe | 0.900 (0.828) | 0.878 (0.908) |
 | wrist/ankle | 0.912 (0.847) | 0.811 (0.652) |
 | ViTPose wrist/ankle | 0.931 (0.872) | 0.828 (0.715) |
 | fingertip/toe, detected holds | 0.863 | 0.540 |
+| Track 3 rule | 0.924 (0.799) | 0.839 (0.866) |
 
 Findings:
 
@@ -84,6 +87,12 @@ Findings:
   Scaling `distance_px` by the climber-height ratio (20 → 38 px, computed from pose boxes, not labels) does
   not help (F1 0.870 vs 0.883), so the unchanged config is reported.
 - **Occlusion:** frame recall 0.741 on occluded vs 0.936 on visible contact frames (hands 0.711 vs 0.965).
+- **Track 3 transfers too** (F1 0.877 vs 0.831 LOPO on The Way Up) and closes most of its gap to Track 1
+  (0.883). Its 3D distances do not drop when the hand is hidden: occluded hand frames are recalled at 0.980
+  (visible 0.972), against 0.711 for Track 1. Feet stay weaker (0.839; occluded foot frames 0.745), and
+  19 of its 29 false positives at tIoU ≥ 0.5 pick a neighbouring hold, none fires on an empty limb.
+- **Track 3 focal length:** the clips were filmed at 0.8× zoom (1065 px). A first run with the 1× camera's
+  1450 px gave F1 0.871 / 0.864 / 0.844, within ±0.006, so the result does not hinge on the exact value.
 - **Without manual hold boxes:** with the HSV-detected boxes hands stay close (F1 0.863 vs 0.900) while
   feet drop to 0.540, because half of the pale yellow foot LEDs are not detected (below).
 

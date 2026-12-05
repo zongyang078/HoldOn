@@ -27,7 +27,8 @@ Macro F1 over the 22 The Way Up videos, held-out LOPO predictions:
 
 Track 2 cuts false hand contacts from 91 to 38; Track 3 recalls more occluded hand frames than Track 1.
 On our own Kilter recordings (14 climbs, nothing retuned) Track 1 reaches F1 0.883 / 0.871 / 0.860, and
-with hold boxes detected automatically from the LED colours hands stay at F1 0.863.
+with hold boxes detected automatically from the LED colours hands stay at F1 0.863. Track 3 reaches
+0.877 / 0.869 / 0.839 there and recalls occluded hand frames at 0.980 (Track 1: 0.711).
 Breakdowns, findings and the Kilter cross-dataset test: [docs/results.md](docs/results.md).
 
 ## Quick start

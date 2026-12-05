@@ -1,2 +1,2 @@
-"""Shared evaluation for all tracks (see docs/evaluation_protocol.md).
+"""Shared evaluation for all tracks (see docs/interfaces.md §5).
 """

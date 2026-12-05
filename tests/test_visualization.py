@@ -32,3 +32,75 @@ def test_contact_panel_colors_rows():
     assert band.shape[1] == 300 and band.shape[0] > 100
     rows = band[:, :, 1] < 200  # dark pixels
     assert rows.any()
+
+
+def test_hold_annotator_mouse_and_render():
+    import cv2
+
+    from holdon.visualization.hold_annotator import HoldAnnotator, fit_view
+
+    view, crop = fit_view((200, 100, 3), 100)
+    assert view.scale == 0.5 and crop == (0, 0, 100, 200)
+    assert view.to_frame(*view.to_display(40, 60)) == (40, 60)
+
+    ann = HoldAnnotator(np.zeros((200, 100, 3), np.uint8), "t", max_height=100)
+    ann._render()  # sets the help-bar height used to map mouse coordinates
+    bar = ann._bar_h
+    for x, y in [(10, 10), (90, 10), (90, 150), (90, 190), (10, 190), (10, 150)]:
+        dx, dy = view.to_display(x, y)
+        ann._on_mouse(cv2.EVENT_LBUTTONDOWN, dx, dy + bar, 0, None)
+    ann._on_mouse(cv2.EVENT_LBUTTONDOWN, 5, bar + 5, 0, None)  # a 7th click is ignored
+    assert len(ann.s.corners) == 6
+    ann._enter_holds()
+    ann._render()
+    v, bar = ann.view, ann._bar_h
+    p1, p2 = v.to_display(20, 30), v.to_display(40, 50)
+    ann._on_mouse(cv2.EVENT_LBUTTONDOWN, p1[0], p1[1] + bar, 0, None)
+    ann._on_mouse(cv2.EVENT_MOUSEMOVE, p2[0], p2[1] + bar, 0, None)
+    ann._on_mouse(cv2.EVENT_LBUTTONUP, p2[0], p2[1] + bar, 0, None)
+    assert len(ann.s.holds) == 1 and ann.s.selected == 0
+    h = ann.s.holds[0]
+    assert abs(h.x1 - 20) <= 2 and abs(h.y2 - 50) <= 2 and h.role == "any"
+    ann._on_mouse(cv2.EVENT_LBUTTONDOWN, 1, bar + 1, 0, None)  # click outside every box: deselect
+    ann._on_mouse(cv2.EVENT_LBUTTONUP, 1, bar + 1, 0, None)
+    assert ann.s.selected is None
+    assert ann._render().ndim == 3
+
+
+def test_contact_labeler_keys(tmp_path):
+    import cv2
+
+    from holdon.data.kilter import HoldBox
+    from holdon.data.kilter_labels import LabelStore
+    from holdon.visualization.contact_labeler import ContactLabeler, FrameSource
+
+    path = tmp_path / "clip.avi"
+    writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"MJPG"), 25, (64, 48))
+    for i in range(30):
+        writer.write(np.full((48, 64, 3), i * 8, np.uint8))
+    writer.release()
+
+    saved = []
+    frames = FrameSource(path, scale=1.0)
+    lab = ContactLabeler(frames, [HoldBox(10, 10, 30, 30, "start")], LabelStore(), "t",
+                         lambda s: saved.append(len(s.events)))
+    press = lambda keys: [lab.handle_key(ord(k)) for k in keys]  # noqa: E731
+    press("2i")
+    assert "click a hold" in lab.message and not saved
+    lab._on_mouse(cv2.EVENT_LBUTTONDOWN, 20, 20, 0, None)
+    assert lab.hold == "0"
+    press("i" + "d" * 5 + "o")
+    assert [(e.label, e.start, e.end) for e in lab.store.events] == [("rh 0", 0, 5)] and saved
+    press("3wiD")                       # left foot on the wall, still open at frame 15
+    assert lab.frame == 15 and lab.store.open_event("lf") is not None
+    lab._on_mouse(cv2.EVENT_LBUTTONDOWN, 0, lab.video_h + 5, 0, None)  # timeline click seeks
+    assert lab.frame == 0
+    assert lab._render().shape[1] == 64 + 340
+    press("vz")                         # hide boxes, zoom on the clicked hold (hold w: placeholder)
+    assert not lab.show_boxes and lab.zoom and lab._render().shape[1] == 64 + 340
+    lab.hold = "0"
+    assert lab._draw_zoom().shape[:2] == (lab._draw_zoom().shape[0],) * 2
+    assert lab.frames.get_full(3).shape == (48, 64, 3)
+    assert lab.handle_key(ord("q")) is True     # open event: first q only warns
+    assert lab.handle_key(ord("q")) is False
+    frames.release()

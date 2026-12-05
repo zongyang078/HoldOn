@@ -1,7 +1,7 @@
 """Leave-one-participant-out threshold tuning for Track 1.
 
 Scoring (matching, P / R / F1, macro average, tuning objective) comes from the shared
-``holdon.evaluation`` module (docs/evaluation_protocol.md); this module only expands the parameter
+``holdon.evaluation`` module (docs/interfaces.md §5); this module only expands the parameter
 grid and picks the best config on the training participants of each fold.
 """
 
@@ -73,13 +73,47 @@ def lopo_tune(
         scores = [objective_value(macro_metrics(counts[(c, v)] for v in train), objective)
                   for c in range(len(configs))]
         best = int(np.argmax(scores))
-        result.chosen[fold.test_participant] = {k: _get(configs[best], k) for k in grid_keys}
+        result.chosen[fold.test_participant] = {k: get_dotted(configs[best], k) for k in grid_keys}
         for vid in test:
             result.test_predictions[vid] = predict(vid, configs[best])
     return result
 
 
-def _get(cfg: Mapping[str, Any], dotted: str) -> Any:
+def tune_on_all(
+    videos: Sequence[str],
+    predict: Callable[[str, Mapping[str, Any]], list[ContactEvent]],
+    ground_truth: Mapping[str, Sequence[ContactEvent]],
+    configs: Sequence[Mapping[str, Any]],
+    thresholds: Sequence[float],
+    objective: str,
+) -> int:
+    """Index of the config with the best ``objective`` over all ``videos`` (no held-out fold).
+
+    This is the final Track 1 model for data outside The Way Up (the Kilter cross-dataset test):
+    the same grid and objective as ``lopo_tune``, fitted once on every The Way Up video.
+    """
+    scores = [
+        objective_value(macro_metrics(video_counts(predict(v, cfg), ground_truth[v], thresholds)
+                                      for v in videos), objective)
+        for cfg in configs
+    ]
+    return int(np.argmax(scores))
+
+
+def median_climber_height(bboxes: Sequence[np.ndarray]) -> float:
+    """Median over videos of each video's median climber box height in pixels.
+
+    Args:
+        bboxes: one ``(T, 4)`` array of ``x1, y1, x2, y2`` per video (``Pose2D.bbox``; NaN rows skipped).
+    """
+    per_video = [float(np.nanmedian(b[:, 3] - b[:, 1])) for b in bboxes if np.isfinite(b[:, 3]).any()]
+    if not per_video:
+        raise ValueError("no climber boxes")
+    return float(np.median(per_video))
+
+
+def get_dotted(cfg: Mapping[str, Any], dotted: str) -> Any:
+    """Value of a dotted key such as ``smoothing.window``."""
     node: Any = cfg
     for part in dotted.split("."):
         node = node[part]

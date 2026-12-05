@@ -1,0 +1,51 @@
+# Reproducing results
+
+Every command runs from the repository root inside the project environment (README "Quick start").
+Inputs come from the team Drive: `wayup.zip` / `kilter.zip` (install with `scripts/install_data.py`) and
+the derived-data versions named in `configs/paths.yaml` → `versions`, downloaded into the same paths
+under `data/`. Outputs under `results/<track>/` are git-ignored; the tables quoted in
+[results.md](results.md) are copied to `results/tables/`.
+
+## The Way Up
+
+| Result | Command | Output |
+| --- | --- | --- |
+| Hold boxes on first/last frames (sanity check) | `python3 scripts/check_alignment.py` | `results/alignment/` |
+| 2D pose (GPU, own environment) | [external/pose2d/README.md](../external/pose2d/README.md) | `data/interim/pose2d/<version>/` |
+| Track 1, RTMW wrist/ankle | `python3 scripts/tune_track1.py` | `results/track1/rtmw-x-384_2026-11-18_wrist_ankle/metrics.md` |
+| Track 1, fingertip/toe | `python3 scripts/tune_track1.py --keypoints fingertip_toe` | `results/track1/…_fingertip_toe/` |
+| Track 1, ViTPose (paper setting) | `python3 scripts/tune_track1.py --pose-version vitpose-plus-huge_2026-11-18` | `results/track1/vitpose-plus-huge_2026-11-18_wrist_ankle/` |
+| Track 1, untuned rule (no LOPO) | `python3 scripts/run_track1.py` | `results/track1/<run>/events.csv` |
+| Track 1 figures | `python3 scripts/make_track1_figures.py` (after the fingertip/toe run) | `results/figures/track1_*` |
+| Track 1 demo video | `python3 scripts/make_overlay.py --video p8_orange --scale 0.75` (after the fingertip/toe run) | `results/videos/track1_*.mp4` |
+| Track 2 v1, SVM on 2D overlap + stillness (CPU, ~3 min) | `python3 scripts/run_track2.py` | `results/track2/rtmw-x-384_2026-11-18_v1/metrics.md` |
+| Track 2 figures | `python3 scripts/make_track2_figures.py` (after the Track 2 run) | `results/figures/track2_*` |
+| Track 3 wall pose and focal length | `python3 scripts/wall_pose.py` | `results/tables/track3_wall_pose.md` |
+| WHAM (GPU, Colab) | [external/wham/README.md](../external/wham/README.md) | `data/interim/wham/<version>/` |
+| Track 3 distance files | `python3 scripts/make_distance3d.py --wham-dir data/interim/wham/<version>` | `data/processed/distance3d/wham3d_<date>/` |
+| Track 3 depth-anchoring comparison | `python3 scripts/check_depth_anchor.py --wham-dir data/interim/wham/<version>` | `results/tables/track3_depth_anchor.md` |
+| Track 3, 3D distance rule (LOPO-tuned) | `python3 scripts/run_track3.py` | `results/track3/wham3d_2026-12-03_rule/metrics.md`, `errors.md` |
+| Score any run (all / hands / feet, route, occlusion, experience) | `python3 scripts/evaluate.py results/<track>/<run>/events_lopo.csv` | `metrics.md` next to the events file (`--out` to rename) |
+
+## Kilter
+
+The labelled data is in `kilter.zip`; the first four rows rebuild it from the iPhone originals (recorder only).
+
+| Step | Command | Output |
+| --- | --- | --- |
+| Manifest and clip conversion (macOS: avconvert + ffmpeg) | `python3 scripts/convert_kilter.py --init`, edit `manifest.csv`, then `python3 scripts/convert_kilter.py` | `data/raw/kilter/clips/` |
+| Board outline and hold boxes per route | `python3 scripts/annotate_kilter_holds.py` | `data/raw/kilter/annotations/` |
+| Contact labels per clip | `python3 scripts/label_kilter.py <clip_id>` (no argument: label status) | `data/raw/kilter/labels/` |
+| Share archive | `python3 scripts/package_kilter.py` | `data/share/kilter.zip` + `.sha256` |
+| Track 3 board pose (two planes) | `python3 scripts/kilter_wall_pose.py` | `results/tables/track3_kilter_wall_pose.md` |
+| 2D pose on the Kilter climbs (own environment; CPU is enough, ~8k frames) | `python3 external/pose2d/run_pose2d.py --model rtmw --dataset kilter` (and `--model vitpose` for WHAM) | `data/interim/pose2d/<model>-kilter_<date>/` |
+| Hold detection (HSV LED colour) vs manual boxes | `python3 scripts/detect_kilter_holds.py` | `results/tables/kilter_hold_detection.md`, `results/figures/kilter_hold_detection_r4.jpg` |
+| Track 1 cross-dataset test (tuned on all of The Way Up, applied unchanged) | `python3 scripts/kilter_track1.py --keypoints fingertip_toe` (also `--keypoints wrist_ankle`) | `results/track1/rtmw-x-384-kilter_2026-12-04_<keypoints>/metrics.md` |
+| Track 1 cross-dataset test, ViTPose | `python3 scripts/kilter_track1.py --pose-version vitpose-plus-huge_2026-11-18 --kilter-pose-version vitpose-plus-huge-kilter_2026-12-04 --keypoints wrist_ankle` | `results/track1/vitpose-plus-huge-kilter_2026-12-04_wrist_ankle/` |
+
+## Data maintenance
+
+| Task | Command |
+| --- | --- |
+| Rebuild `wayup.zip` from the original `dataset.zip` (deterministic) | `python3 scripts/package_wayup.py`, then update `shared.wayup_zip_sha256` in `configs/paths.yaml` |
+| Rebuild `kilter.zip` | `python3 scripts/package_kilter.py`, then update `shared.kilter_zip_sha256` |

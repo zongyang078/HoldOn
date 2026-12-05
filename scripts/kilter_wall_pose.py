@@ -24,7 +24,6 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 
 import numpy as np
@@ -32,14 +31,10 @@ import numpy as np
 from holdon.config import load_config
 from holdon.data import wayup
 from holdon.data.video import video_info
+from holdon.features.kilter3d import hold_panels
 from holdon.preprocessing import homography as hg
 
 FOCAL_CANDIDATES = tuple(np.arange(500.0, 3001.0, 5.0))
-
-
-def hold_panels(path: Path) -> list[str]:
-    """Panel (``main`` / ``kicker``) of every hold of a Kilter route annotation, in hold-id order."""
-    return [h.get("panel", "main") for h in json.loads(path.read_text())["holds"]]
 
 
 def hinge_gap_cm(main: hg.WallPose, main_world: np.ndarray, kicker: hg.WallPose, kicker_world: np.ndarray) -> float:

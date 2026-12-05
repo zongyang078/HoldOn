@@ -47,7 +47,7 @@ def check_layout(root: str | Path) -> list[str]:
         return [f"{root} does not exist"]
     problems = _missing_or_empty(root, expected_files())
     problems.extend(
-        f"unexpected 4K video {p.relative_to(root)}" for p in root.glob("p*/*_large.mp4")
+        f"unexpected 4K video {p.relative_to(root).as_posix()}" for p in root.glob("p*/*_large.mp4")
     )
     return problems
 

@@ -2,7 +2,8 @@
 
 Each clip is rendered by ``holdon.visualization.demo.render_clip`` from the pipeline events (see
 ``scripts/make_demo.py``) into ``<results>/videos/demo_<video>_<start>-<end>s.mp4``; the cards and clips are
-then joined into ``out`` of ``configs/demo.yaml`` (1920x1080). With ``ffmpeg`` on the PATH every file is
+then joined into ``out`` of ``configs/demo.yaml`` (1920x1080); a clip's ``pauses`` freeze it at a moment
+with a caption. With ``ffmpeg`` on the PATH every file is
 re-encoded to H.264 for slides; otherwise it stays MPEG-4 Part 2 (``mp4v``), which VLC plays.
 
 Usage:
@@ -17,7 +18,7 @@ from pathlib import Path
 
 from holdon.config import load_config
 from holdon.pipeline import Pipeline
-from holdon.visualization.demo import concat_videos, pipeline_clip, render_clip, title_card
+from holdon.visualization.demo import ClipPart, Pause, concat_videos, pipeline_clip, render_clip, title_card
 
 
 def main() -> None:
@@ -47,7 +48,8 @@ def main() -> None:
         if not (args.reuse and path.exists()):
             n = render_clip(pipeline_clip(pipe, c["video"], cfg["tracks"]), path, c["start"], c["end"])
             logging.info("%s: %d frames", path, n)
-        parts.append(path)
+        pauses = tuple(Pause(float(p["at"]), p["text"], float(p.get("seconds", 2.0))) for p in c.get("pauses", []))
+        parts.append(ClipPart(path, float(c["start"]), pauses))
     out = Path(cfg["out"])
     out.parent.mkdir(parents=True, exist_ok=True)
     n = concat_videos(parts, out, float(cfg["fps"]))

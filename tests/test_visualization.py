@@ -149,3 +149,21 @@ def test_render_clip_and_concat(tmp_path):
     cap = cv2.VideoCapture(str(tmp_path / "all.mp4"))
     assert (int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))) == FRAME_SIZE
     cap.release()
+
+
+def test_pause_freezes_with_caption(tmp_path):
+    from holdon.visualization.demo import CAPTION_HEIGHT, FRAME_SIZE, ClipPart, Pause, caption_band, concat_videos
+    from holdon.visualization.overlay import open_video_writer
+
+    w, h = FRAME_SIZE
+    src = tmp_path / "clip.mp4"
+    writer = open_video_writer(src, 25, FRAME_SIZE)
+    for i in range(10):
+        writer.write(np.full((h, w, 3), 200, np.uint8))
+    writer.release()
+    frame = np.full((h, w, 3), 200, np.uint8)
+    out = caption_band(frame, "Left hand on hold 27")
+    assert (out[: h - CAPTION_HEIGHT] == 200).all() and out[h - CAPTION_HEIGHT:].mean() < 100
+    # The clip starts at 2.0 s of its source; the pause at 2.2 s is its frame 5, held for 0.4 s (10 frames).
+    part = ClipPart(src, 2.0, (Pause(2.2, "caption", 0.4),))
+    assert concat_videos([part], tmp_path / "out.mp4", 25) == 20

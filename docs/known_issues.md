@@ -64,7 +64,7 @@ Dataset quirks (`p2a` / `p2b` are one climber, an unparseable label row, a missi
 - The demo videos are written as MPEG-4 Part 2 (`mp4v`): OpenCV's H.264 path on Windows falls back to Media
   Foundation at ~50 Mbit/s. With `ffmpeg` on the PATH `scripts/make_demo.py` / `assemble_demo.py` re-encode to
   H.264 (needed for PowerPoint and browsers); otherwise play them in VLC or QuickTime. The draft on the Drive,
-  `results/demo-h264_2026-12-05/`, is already H.264 (ffmpeg 9.1, CRF 23, 10 MB for 85 s).
+  `results/demo-v2_2026-12-05/`, is already H.264 (ffmpeg 9.1, CRF 23, 10 MB for 95 s).
 - The demo video is for course use only (class presentation, submission). Its Kilter clip (k09) shows climber
   c5, whose consent to appear could not be confirmed in writing. Do not post the video publicly; for any public
   version, drop or blur that clip.

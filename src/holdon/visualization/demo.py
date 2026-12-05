@@ -187,8 +187,47 @@ def title_card(lines: Sequence[str | Sequence[str]], size: tuple[int, int] = FRA
     return card
 
 
-def concat_videos(parts: Sequence[str | Path | tuple[np.ndarray, float]], out_path: str | Path, fps: float) -> int:
-    """Concatenate demo clips (``FRAME_SIZE`` files) and still cards ``(image, seconds)`` into one video."""
+@dataclass(frozen=True)
+class Pause:
+    """Freeze a clip at ``at_s`` (time in the source video) for ``seconds``, with ``text`` in a caption band."""
+
+    at_s: float
+    text: str
+    seconds: float = 2.0
+
+
+@dataclass(frozen=True)
+class ClipPart:
+    """A rendered clip file that starts at ``start_s`` of its source video, with optional pauses."""
+
+    path: Path
+    start_s: float = 0.0
+    pauses: tuple[Pause, ...] = ()
+
+
+CAPTION_HEIGHT = 90
+
+
+def caption_band(frame: np.ndarray, text: str) -> np.ndarray:
+    """``frame`` with ``text`` in white on a dark band across the bottom (ASCII; OpenCV Hershey font)."""
+    out = frame.copy()
+    h, w = out.shape[:2]
+    band = out[h - CAPTION_HEIGHT:]
+    band[:] = (band * 0.15 + 20).astype(np.uint8)
+    font, sc, th = cv2.FONT_HERSHEY_SIMPLEX, 1.05, 2
+    (tw, _), _ = cv2.getTextSize(text, font, sc, th)
+    if tw > w - 40:
+        sc *= (w - 40) / tw
+        (tw, _), _ = cv2.getTextSize(text, font, sc, th)
+    cv2.putText(out, text, ((w - tw) // 2, h - CAPTION_HEIGHT // 2 + 12), font, sc, (255, 255, 255), th,
+                cv2.LINE_AA)
+    return out
+
+
+def concat_videos(parts: Sequence[str | Path | ClipPart | tuple[np.ndarray, float]], out_path: str | Path,
+                  fps: float) -> int:
+    """Concatenate demo clips (``FRAME_SIZE`` files, or ``ClipPart`` with pauses) and still cards
+    ``(image, seconds)`` into one video."""
     writer = open_video_writer(out_path, fps, FRAME_SIZE)
     written = 0
     for part in parts:
@@ -198,11 +237,18 @@ def concat_videos(parts: Sequence[str | Path | tuple[np.ndarray, float]], out_pa
                 writer.write(image)
                 written += 1
             continue
-        for _, frame in iter_frames(part):
+        clip = part if isinstance(part, ClipPart) else ClipPart(Path(part))
+        pauses = {int(round((p.at_s - clip.start_s) * fps)): p for p in clip.pauses}
+        for i, frame in iter_frames(clip.path):
             if frame.shape[1::-1] != FRAME_SIZE:
                 frame = cv2.resize(frame, FRAME_SIZE, interpolation=cv2.INTER_AREA)
             writer.write(frame)
             written += 1
+            if i in pauses:
+                still = caption_band(frame, pauses[i].text)
+                for _ in range(int(round(pauses[i].seconds * fps))):
+                    writer.write(still)
+                    written += 1
     writer.release()
     to_h264(out_path)
     return written

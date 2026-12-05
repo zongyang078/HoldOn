@@ -23,6 +23,11 @@ Dataset quirks (`p2a` / `p2b` are one climber, an unparseable label row, a missi
   0.20 m in front of the wall: the labelled hold becomes the nearest in 88.4% of contact frames (69–98% per
   video) instead of 11–30%; held-out frame F1 0.81 vs 0.17 (WHAM depth), 0.75 (2.5D) and 0.77 (limb anchor).
   Every LOPO fold picks 0.20 m ([depth anchoring](../results/tables/track3_depth_anchor.md)).
+- **Track 3 feet:** on Kilter foot F1 is 0.839 (hands 0.924) and occluded foot frames are recalled at 0.745:
+  the cause is not analysed yet.
+- **Track 2 on occluded Kilter feet:** frame recall 0.521 (Track 1: 0.844), although Track 2 has the best
+  Kilter F1 overall ([track comparison](../results/tables/track_comparison.md)). Not yet analysed by the
+  learning line.
 
 ## Cameras and geometry
 
@@ -56,6 +61,8 @@ Dataset quirks (`p2a` / `p2b` are one climber, an unparseable label row, a missi
 
 ## Environment
 
-- `tests/data/test_archive.py::test_check_layout` fails on Windows only (path separator); all other tests pass.
+- The demo videos are written as MPEG-4 Part 2 (`mp4v`): OpenCV's H.264 path on Windows falls back to Media
+  Foundation at ~50 Mbit/s. With `ffmpeg` on the PATH `scripts/make_demo.py` / `assemble_demo.py` re-encode to
+  H.264 (needed for PowerPoint and browsers); otherwise play them in VLC or QuickTime.
 - SMPL files (needed by WHAM) are licensed per person: whoever runs WHAM registers at smpl.is.tue.mpg.de.
   No other model needs an account; pose weights download automatically.

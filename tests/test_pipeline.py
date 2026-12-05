@@ -65,3 +65,19 @@ def test_kilter_uses_all_wayup_videos():
     assert model.chosen == {"distance_threshold_m": 0.10}
     assert len(pipe.detect_all(3, pipe.kilter)["k01_c1_r1"]) == 1
     assert pipe.labeled(pipe.kilter)["k01_c1_r1"][0].event.hold_id == "0"
+
+
+def test_wayup_sources_and_nearest_3d(tmp_path):
+    from holdon.pipeline import wayup_sources
+    from holdon.visualization.demo import nearest_3d
+
+    for rec in ("p2b", "p1", "p2a", "notes"):
+        (tmp_path / rec).mkdir()
+    sources = wayup_sources({"raw": {"wayup": str(tmp_path)}})
+    assert [s.video_id for s in sources] == ["p1_green", "p1_orange", "p2a_green", "p2a_orange",
+                                             "p2b_green", "p2b_orange"]
+    assert sources[3].participant == 2 and sources[3].holds.name == "orange_routeAnnotation.json"
+
+    d = _data(_source("p1_green", "p1"), 0.04).dist
+    assert nearest_3d(d, 10) == {"left_hand": "3D: 4 cm to hold 0", "right_hand": "3D: 100 cm to hold 0",
+                                 "left_foot": "3D: 100 cm to hold 0", "right_foot": "3D: 100 cm to hold 0"}

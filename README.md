@@ -76,6 +76,7 @@ Each section below links its details; in addition:
 - [docs/interfaces.md](docs/interfaces.md) — what the lines hand to each other: pose, event and distance files, evaluation protocol, data versions
 - [external/pose2d](external/pose2d/README.md) (2D pose, GPU) · [external/wham](external/wham/README.md) (WHAM, Colab)
 - Phase 2 [results](docs/phase2_results.md) and [report](docs/phase2_report.md) (frozen)
+- Final report, 3D line sections (draft): [docs/final_report_3d_line.md](docs/final_report_3d_line.md)
 
 ## Repository layout
 

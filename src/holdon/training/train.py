@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
+from sklearn.pipeline import Pipeline
 
 from holdon.data.splits import lopo_folds
 from holdon.evaluation.metrics import GroundTruth
@@ -88,27 +89,60 @@ def lopo_train_predict(
         thresholds: tIoU thresholds of the tuning objective.
         fps: video frame rate (for ``min_duration_s``).
     """
-    seed = int(cfg.get("seed", 0))
     result = Track2Result()
     for fold in lopo_folds(set(recording_of.values()), participant_of):
         train_v = [v for v in tables if recording_of[v] in fold.train]
         test_v = [v for v in tables if recording_of[v] in fold.test]
-        train = concat([tables[v] for v in train_v])
-        row_participant = np.array([participant_of(recording_of[v]) for v in train.video])
-
-        oof = out_of_fold_scores(train, row_participant, int(cfg["inner_folds"]), cfg["svm"], seed)
-        best = best_holds(train, oof, {v: num_frames[v] for v in train_v})
-        params, value = tune_decoding(best, gt_by_video, cfg["decoding"], cfg["tuning"]["grid"], thresholds,
-                                      cfg["tuning"]["objective"], fps)
-
-        model = fit_svm(train.X, train.label, cfg["svm"], seed)
-        test = concat([tables[v] for v in test_v])
-        scores = decision_scores(model, test.X)
-        preds = decode_all(best_holds(test, scores, {v: num_frames[v] for v in test_v}), params, fps)
+        model = fit_track2({v: tables[v] for v in train_v}, gt_by_video, num_frames,
+                           {v: participant_of(recording_of[v]) for v in train_v}, cfg, thresholds, fps)
+        preds, scores = predict_track2(model, {v: tables[v] for v in test_v}, num_frames, fps)
         result.test_predictions.update(preds)
-        for v in test_v:
-            result.test_scores[v] = scores[test.video == v]
-        result.folds.append(FoldResult(fold.test_participant, params, value, len(train)))
-        logger.info("fold p%d: %s (inner %s %.3f, %d train rows)", fold.test_participant, params,
-                    cfg["tuning"]["objective"], value, len(train))
+        result.test_scores.update(scores)
+        result.folds.append(FoldResult(fold.test_participant, model.params, model.inner_objective, model.train_rows))
+        logger.info("fold p%d: %s (inner %s %.3f, %d train rows)", fold.test_participant, model.params,
+                    cfg["tuning"]["objective"], model.inner_objective, model.train_rows)
     return result
+
+
+@dataclass
+class Track2Model:
+    """A fitted Track 2 model: the SVM and the decoding parameters tuned on its training participants."""
+
+    svm: Pipeline
+    params: dict[str, Any]
+    inner_objective: float
+    train_rows: int
+
+
+def fit_track2(
+    tables: Mapping[str, FeatureTable],
+    gt_by_video: Mapping[str, Sequence[GroundTruth]],
+    num_frames: Mapping[str, int],
+    participant_of_video: Mapping[str, int],
+    cfg: Mapping[str, Any],
+    thresholds: Sequence[float],
+    fps: float,
+) -> Track2Model:
+    """Fit Track 2 on the videos of ``tables`` (one outer LOPO fold, or all of The Way Up for new data).
+
+    Decoding parameters are tuned on out-of-fold scores over ``cfg["inner_folds"]`` participant groups,
+    then the SVM is refit on every row (see the module docstring).
+    """
+    seed = int(cfg.get("seed", 0))
+    train = concat(list(tables.values()))
+    row_participant = np.array([participant_of_video[v] for v in train.video])
+    oof = out_of_fold_scores(train, row_participant, int(cfg["inner_folds"]), cfg["svm"], seed)
+    best = best_holds(train, oof, {v: num_frames[v] for v in tables})
+    params, value = tune_decoding(best, gt_by_video, cfg["decoding"], cfg["tuning"]["grid"], thresholds,
+                                  cfg["tuning"]["objective"], fps)
+    return Track2Model(fit_svm(train.X, train.label, cfg["svm"], seed), params, value, len(train))
+
+
+def predict_track2(
+    model: Track2Model, tables: Mapping[str, FeatureTable], num_frames: Mapping[str, int], fps: float,
+) -> tuple[dict[str, list[ContactEvent]], dict[str, np.ndarray]]:
+    """Events and per-row classifier scores of every video in ``tables``."""
+    test = concat(list(tables.values()))
+    scores = decision_scores(model.svm, test.X)
+    preds = decode_all(best_holds(test, scores, {v: num_frames[v] for v in tables}), model.params, fps)
+    return preds, {v: scores[test.video == v] for v in tables}

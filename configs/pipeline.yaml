@@ -1,0 +1,29 @@
+# System integration (holdon.pipeline): which config each track runs with when it is fitted on The Way Up
+# and applied to a video (scripts/detect_contacts.py, scripts/compare_tracks.py). Every track tunes or trains
+# on The Way Up only: a The Way Up video is predicted by a model fitted without its participant (LOPO), a
+# Kilter clip by a model fitted on all 22 videos. Data versions come from configs/paths.yaml -> versions.
+tracks:
+  1:
+    name: Track 1 - 2D rule
+    config: configs/track1.yaml
+    overrides:
+      keypoints: fingertip_toe      # the reported Track 1 run (README, docs/results.md)
+  2:
+    name: Track 2 - SVM on 2D cues
+    config: configs/track2.yaml
+    overrides: {}
+  3:
+    name: Track 3 - 3D distance rule
+    config: configs/track3.yaml
+    overrides: {}
+
+# Inputs per dataset: pose version (Tracks 1 and 2) and distance version (Track 3), keys of paths.yaml versions.
+datasets:
+  wayup:
+    pose2d: pose2d
+    distance3d: distance3d
+  kilter:
+    pose2d: pose2d_kilter
+    distance3d: distance3d_kilter
+
+out_dir: pipeline                   # under paths.yaml results: <results>/pipeline/<dataset or video>/

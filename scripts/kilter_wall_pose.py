@@ -3,17 +3,19 @@
 The Kilter board is two planes: the adjustable main panel and the fixed kicker below it
 (docs/dataset_schema.md, "Kilter"). Each route has ``annotations/{route}_bolt_holes.json`` (main panel
 corners) and ``{route}_kicker_bolt_holes.json`` (kicker corners), image pixels and plane centimetres.
-One focal length is fitted to all planes of all routes (same phone, same zoom), then each plane's pose
-is checked physically:
+
+Focal length: the board is filmed almost head-on, so 4 corners per plane cannot separate focal length
+and distance (the corner error barely changes from 500 to 2200 px). The plane poses therefore use
+``kilter.focal_length_px`` from ``configs/track3.yaml`` (the iPhone lens value); the corner-only fit is
+reported as a check. Each plane's pose is checked physically:
 
 - the two planes must meet at the hinge (gap between the main panel's bottom corners and the kicker's
   top corners in 3D),
-- the main panel leans 15° towards the camera (``board_angle`` in the manifest; rough check, it assumes
-  a level camera),
+- tilt from vertical (only meaningful with a level camera; a phone aimed up at the board reads low),
 - hold boxes mapped onto their plane must have plausible sizes.
 
-Writes ``results/tables/track3_kilter_wall_pose.md``. Put the focal length into
-``configs/track3.yaml`` → ``kilter.focal_length_px`` by hand; WHAM must run on the Kilter clips with it.
+Writes ``results/tables/track3_kilter_wall_pose.md``. WHAM must run on the Kilter clips with the same
+focal length (``run_wham.py --focal``).
 
 Usage:
     python3 scripts/kilter_wall_pose.py [--paths configs/paths.yaml] [--out results/tables/track3_kilter_wall_pose.md]
@@ -54,6 +56,7 @@ def main() -> None:
     """Entry point."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--paths", default="configs/paths.yaml")
+    parser.add_argument("--config", default="configs/track3.yaml")
     parser.add_argument("--out", default="results/tables/track3_kilter_wall_pose.md")
     args = parser.parse_args()
 
@@ -73,7 +76,8 @@ def main() -> None:
         planes[r] = {p: wayup.load_wall_reference(ann / f"{r}_{suffix}.json")
                      for p, suffix in (("main", "bolt_holes"), ("kicker", "kicker_bolt_holes"))}
     pairs = [(w.img_coords, w.world_coords) for r in routes for w in planes[r].values()]
-    focal, cost = hg.estimate_focal(pairs, width, height, FOCAL_CANDIDATES)
+    fitted, cost = hg.estimate_focal(pairs, width, height, FOCAL_CANDIDATES)
+    focal = float(load_config(args.config)["kilter"]["focal_length_px"])
     main_only, _ = hg.estimate_focal([(w["main"].img_coords, w["main"].world_coords) for w in planes.values()],
                                      width, height, FOCAL_CANDIDATES)
     phone_default = float(np.hypot(width, height))
@@ -99,21 +103,22 @@ def main() -> None:
             s = np.array(s)
             size_lines.append(f"  {p}: median {np.median(s[:, 0]):.1f} × {np.median(s[:, 1]):.1f} cm "
                               f"({len(s)} holds)")
-    edge = "  (at the edge of the search range: widen FOCAL_CANDIDATES)" if focal in (
-        FOCAL_CANDIDATES[0], FOCAL_CANDIDATES[-1]) else ""
+    edge = " (at the edge of the search range)" if fitted in (FOCAL_CANDIDATES[0], FOCAL_CANDIDATES[-1]) else ""
+    rms_at = lambda f: cost[int(np.argmin(np.abs(np.array(FOCAL_CANDIDATES) - f)))]  # noqa: E731
 
     text = f"""# Track 3 Kilter board pose (two planes)
 
 Made by `scripts/kilter_wall_pose.py`. Pinhole camera, principal point at the image centre ({width}×{height}),
-one focal length for all {len(routes)} routes fitted to the corners of both planes
-(`holdon.preprocessing.homography`); 4 corners per plane, so each plane's fit has only 2 redundant
-equations and the physical checks below matter more than the corner error.
+all {len(routes)} routes with one focal length (`holdon.preprocessing.homography`).
 
-- **Shared focal length: {focal:.0f} px**{edge} (main panels only: {main_only:.0f} px; sqrt(w² + h²) =
-  {phone_default:.0f} px). Summed squared corner error {cost.min():.2f} px².
+- **Focal length used: {focal:.0f} px** (`configs/track3.yaml` → `kilter.focal_length_px`, iPhone 1x main
+  camera). Corners alone do not pin it: summed squared corner error {rms_at(500):.1f} px² at 500 px,
+  {rms_at(focal):.1f} px² at {focal:.0f} px, {rms_at(2200):.1f} px² at 2200 px; corner-only minimum {fitted:.0f} px{edge}
+  (main panels only {main_only:.0f} px; sqrt(w² + h²) = {phone_default:.0f} px).
 - Hold boxes mapped onto their plane:
 {chr(10).join(size_lines)}
-- Expected: hinge gap close to 0 cm, main panel tilt about +15° (overhang; rough, assumes a level camera).
+- Expected: hinge gap close to 0 cm. Tilt from vertical assumes a level camera; the phone was aimed up
+  at the board, so the main panel's 15° overhang is not visible in it.
 
 | Route | Holds (kicker) | Main RMS px | Kicker RMS px | Hinge gap cm | Angle between planes ° | Main tilt ° | Kicker tilt ° | Camera in main-panel coords x, y, distance (m) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

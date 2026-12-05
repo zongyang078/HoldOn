@@ -99,6 +99,9 @@ def main() -> None:
             size_lines.append(f"  {p}: median {np.median(s[:, 0]):.1f} × {np.median(s[:, 1]):.1f} cm "
                               f"({len(s)} holds)")
     edge = " (at the edge of the search range)" if fitted in (FOCAL_CANDIDATES[0], FOCAL_CANDIDATES[-1]) else ""
+    ref0 = planes[routes[0]]["main"]
+    dist_at = lambda f: abs(hg.fit_wall_pose(ref0.img_coords, ref0.world_coords, f, width, height)  # noqa: E731
+                            .cam_to_wall(np.zeros(3))[2])
     rms_at = lambda f: cost[int(np.argmin(np.abs(np.array(FOCAL_CANDIDATES) - f)))]  # noqa: E731
 
     text = f"""# Track 3 Kilter board pose (two planes)
@@ -106,12 +109,14 @@ def main() -> None:
 Made by `scripts/kilter_wall_pose.py`. Pinhole camera, principal point at the image centre ({width}×{height}),
 all {len(routes)} routes with one focal length (`holdon.preprocessing.homography`).
 
-- **Focal length used: {focal:.0f} px** (`configs/track3.yaml` → `kilter.focal_length_px`, iPhone 1x main
-  camera). Corners alone do not pin it: summed squared corner error {rms_at(500):.1f} px² at 500 px,
+- **Focal length used: {focal:.0f} px** (`configs/track3.yaml` → `kilter.focal_length_px`, iPhone lens value
+  of the recording setup). Corners alone do not pin it: summed squared corner error {rms_at(500):.1f} px² at 500 px,
   {rms_at(focal):.1f} px² at {focal:.0f} px, {rms_at(2200):.1f} px² at 2200 px; corner-only minimum {fitted:.0f} px{edge}
   (main panels only {main_only:.0f} px; sqrt(w² + h²) = {phone_default:.0f} px).
 - Hold boxes mapped onto their plane:
 {chr(10).join(size_lines)}
+- Check: the camera distance scales with the focal length ({dist_at(1065):.1f} m at 1065 px, {dist_at(1450):.1f} m at
+  1450 px for {routes[0]}); the clips were filmed from about 3-4 m.
 - Expected: hinge gap close to 0 cm. Tilt from vertical assumes a level camera; the phone was aimed up
   at the board, so the main panel's 15° overhang is not visible in it.
 

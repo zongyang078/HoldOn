@@ -27,6 +27,8 @@ under `data/`. Outputs under `results/<track>/` are git-ignored; the tables quot
 | Track 3, 3D distance rule (LOPO-tuned) | `python3 scripts/run_track3.py` | `results/track3/wham3d_2026-12-03_rule/metrics.md`, `errors.md` |
 | All tracks on one video (fitted without its participant) | `python3 scripts/detect_contacts.py --video p3_orange` | `results/pipeline/p3_orange/` (`track<N>_events.csv`, `summary.md`) |
 | Three-track comparison, The Way Up + Kilter (CPU, ~20 min) | `python3 scripts/compare_tracks.py` | `results/tables/track_comparison.md`, `results/pipeline/<dataset>/` |
+| Demo clip of one video: every track on the video, status table, moving timeline (1920x1080) | `python3 scripts/make_demo.py --video p5_orange --start 37 --end 57` | `results/videos/demo_p5_orange_37-57s.mp4`, `results/figures/timeline_p5_orange.png` |
+| Demo video (cards and clips of `configs/demo.yaml`, ~1 min to render) | `python3 scripts/assemble_demo.py` | `results/videos/holdon_demo.mp4` (Drive: `results/demo_<date>/`) |
 | Score any run (all / hands / feet, route, occlusion, experience) | `python3 scripts/evaluate.py results/<track>/<run>/events_lopo.csv` | `metrics.md` next to the events file (`--out` to rename) |
 
 ## Kilter

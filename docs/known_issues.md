@@ -23,6 +23,11 @@ Dataset quirks (`p2a` / `p2b` are one climber, an unparseable label row, a missi
   0.20 m in front of the wall: the labelled hold becomes the nearest in 88.4% of contact frames (69–98% per
   video) instead of 11–30%; held-out frame F1 0.81 vs 0.17 (WHAM depth), 0.75 (2.5D) and 0.77 (limb anchor).
   Every LOPO fold picks 0.20 m ([depth anchoring](../results/tables/track3_depth_anchor.md)).
+- **Track 3 feet:** on Kilter foot F1 is 0.839 (hands 0.924) and occluded foot frames are recalled at 0.745:
+  the cause is not analysed yet.
+- **Track 2 on occluded Kilter feet:** frame recall 0.521 (Track 1: 0.844), although Track 2 has the best
+  Kilter F1 overall ([track comparison](../results/tables/track_comparison.md)). Not yet analysed by the
+  learning line.
 
 ## Cameras and geometry
 
@@ -33,8 +38,10 @@ Dataset quirks (`p2a` / `p2b` are one climber, an unparseable label row, a missi
 - **Kilter focal length cannot be fitted from the board corners.** The main panel appears almost
   fronto-parallel (camera pitched up at the 15° overhang), so `scripts/kilter_wall_pose.py` runs to the edge
   of its search range and finds ~0° tilt. Use the lens instead: iPhone 15 Pro at 0.8× zoom from about 3–4 m,
-  roughly 1000–1150 px on the 1920 px side (`configs/track3.yaml` → `kilter.focal_length_px`); its "main
-  tilt ≈ 15°" check assumes a level camera and does not apply.
+  roughly 1000–1150 px on the 1920 px side; Track 3 uses 1065 px (`configs/track3.yaml` →
+  `kilter.focal_length_px`), which puts the camera 4.2 m from the main panel (5.7 m at the 1× camera's
+  1450 px). Its "main tilt ≈ 15°" check assumes a level camera and does not apply. The ~10 cm gap and ~1–2°
+  fold fitted at the hinge are below what this head-on view resolves, so the kicker (4 holds) is approximate.
 
 ## Kilter data
 
@@ -54,6 +61,12 @@ Dataset quirks (`p2a` / `p2b` are one climber, an unparseable label row, a missi
 
 ## Environment
 
-- `tests/data/test_archive.py::test_check_layout` fails on Windows only (path separator); all other tests pass.
+- The demo videos are written as MPEG-4 Part 2 (`mp4v`): OpenCV's H.264 path on Windows falls back to Media
+  Foundation at ~50 Mbit/s. With `ffmpeg` on the PATH `scripts/make_demo.py` / `assemble_demo.py` re-encode to
+  H.264 (needed for PowerPoint and browsers); otherwise play them in VLC or QuickTime. The delivered video,
+  `deliverables/demo/HoldOn_Demo.mp4` (from `results/demo-v2_2026-12-05/`), is H.264 (ffmpeg 9.1, CRF 23, 10 MB for 95 s).
+- The demo video is for course use only (class presentation, submission). Its Kilter clip (k09) shows climber
+  c5, whose consent to appear could not be confirmed in writing. Do not post the video publicly; for any public
+  version, drop or blur that clip.
 - SMPL files (needed by WHAM) are licensed per person: whoever runs WHAM registers at smpl.is.tue.mpg.de.
   No other model needs an account; pose weights download automatically.

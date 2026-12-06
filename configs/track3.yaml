@@ -4,7 +4,11 @@
 # WHAM must run with the same value (external/wham/run_wham.py reads it from here).
 focal_length_px: 590
 kilter:                      # self-recorded Kilter clips (iPhone, 1080x1920): another camera
-  focal_length_px: null      # from scripts/kilter_wall_pose.py; pass to run_wham.py --focal
+  # Filmed with an iPhone 15 Pro at 0.8x zoom from about 3-4 m (docs/known_issues.md): 24 mm x 0.8 = 19.2 mm
+  # equivalent, 19.2 / 34.6 mm x 1920 px = 1065 px. The board corners cannot pin it (board seen almost
+  # head-on), but the camera distance they give agrees: 4.2 m at 1065 px, 5.7 m at 1450 px (1x camera,
+  # rejected; results/tables/track3_kilter_wall_pose.md). Read by the Colab notebook's Kilter cells.
+  focal_length_px: 1065
 fallback_2p5d: false        # true = distances in the wall plane (method "2.5d" in docs/interfaces.md)
 
 # WHAM's absolute depth puts the body 0.3-0.6 m behind the wall. Each frame's body is scaled about the

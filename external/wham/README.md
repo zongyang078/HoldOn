@@ -148,13 +148,17 @@ videos every leave-one-participant-out fold picks 0.20 m, with held-out frame F1
 ([results/tables/track3_depth_anchor.md](../../results/tables/track3_depth_anchor.md)).
 
 **Kilter clips.** `run_wham.py --clips-dir data/raw/kilter/clips --pose-dir <Kilter ViTPose version>
---focal <kilter.focal_length_px> --name wham-kilter` runs on `<clip_id>.mp4` instead of The Way Up (empty-board
-clips `e_*` and clips without a pose file are skipped). The iPhone is another camera: its focal length comes
-from the board corners (`scripts/kilter_wall_pose.py`), and the board is two planes (main panel and kicker),
-handled by `holdon.features.distance3d.compute_distance3d_planes`.
+--focal <kilter.focal_length_px> --name wham-kilter-f<focal>` runs on `<clip_id>.mp4` instead of The Way Up
+(empty-board clips `e_*` and clips without a pose file are skipped; cells K1-K2 of `wham_colab.ipynb`). The
+iPhone is another camera: its focal length (1065 px, `configs/track3.yaml` → `kilter.focal_length_px`) is the
+lens value of the recording setup, since the board corners cannot pin it; the camera distance they give
+checks it (`scripts/kilter_wall_pose.py`). The board is two planes (main panel and kicker), handled by
+`holdon.features.distance3d.compute_distance3d_planes`. `wham-kilter_2026-12-05` ran with 1450 px (1x camera,
+a wrong assumption) and is kept only as a sensitivity check.
 
 **Current versions:** WHAM `wham-vitposebox_2026-12-03` (22 videos, made with `wham_colab.ipynb`), distance
-files `wham3d_2026-12-03` (`versions.distance3d`). `wham-vitposebox_2026-11-24` and `wham3d_2026-12-02` are
+files `wham3d_2026-12-03` (`versions.distance3d`); Kilter: WHAM `wham-kilter-f1065_2026-12-05`, distance files
+`wham3d-kilter-f1065_2026-12-05` (`versions.distance3d_kilter`). `wham-vitposebox_2026-11-24` and `wham3d_2026-12-02` are
 2-video test versions.
 
 In Colab, after cell 4 (base environment, our package):

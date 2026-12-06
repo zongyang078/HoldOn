@@ -104,3 +104,66 @@ def test_contact_labeler_keys(tmp_path):
     assert lab.handle_key(ord("q")) is True     # open event: first q only warns
     assert lab.handle_key(ord("q")) is False
     frames.release()
+
+
+def test_tracks_timeline_and_cursor_mapping():
+    from holdon.visualization.timeline import plot_tracks_timeline, render_timeline
+
+    gt = [ContactEvent("v", "left_hand", "3", 0, 49)]
+    preds = {"Track 1": [ContactEvent("v", "left_hand", "4", 0, 49)], "Track 3": gt}
+    tl = render_timeline(plot_tracks_timeline(gt, preds, fps=25, window_s=(0.0, 4.0), legend=False), 600)
+    assert tl.image.shape[1] == 600 and tl.image.shape[2] == 3
+    assert tl.column(0.0) < tl.column(2.0) < tl.column(4.0) <= 600
+    assert tl.column(2.0) == round((tl.x0 + tl.x1) / 2)
+
+
+def test_status_panel_and_active_holds():
+    from holdon.visualization.demo import active_holds
+    from holdon.visualization.overlay import hex_to_bgr, status_panel
+
+    events = [ContactEvent("v", "left_hand", "3", 10, 20), ContactEvent("v", "right_foot", "7", 0, 5)]
+    assert active_holds(events, 15) == {"left_hand": "3", "right_hand": None, "left_foot": None, "right_foot": None}
+    assert hex_to_bgr("#c020c0") == (192, 32, 192)
+    panel = status_panel((500, 300), {"left_hand": "3"}, {"Track 1": {"left_hand": "4"}}, {"Track 1": (255, 0, 255)},
+                         header=["v  t = 0.6 s"], notes={"left_hand": "3D: 2 cm to hold 3"}, legend=["legend"])
+    assert panel.shape == (300, 500, 3) and (panel < 200).any()
+
+
+def test_render_clip_and_concat(tmp_path):
+    import cv2
+
+    from holdon.visualization.demo import FRAME_SIZE, DemoClip, concat_videos, render_clip, title_card
+    from holdon.visualization.overlay import open_video_writer
+
+    src = tmp_path / "v.mp4"
+    writer = open_video_writer(src, 25, (90, 160))  # portrait like the climbing videos
+    for i in range(30):
+        writer.write(np.full((160, 90, 3), 8 * i, np.uint8))
+    writer.release()
+    gt = [ContactEvent("v", "left_hand", "1", 5, 25)]
+    clip = DemoClip("v", src, 25.0, [Hold("1", 10, 10, 40, 40, False)], gt, {"Track 1": gt, "Track 2": []})
+    assert render_clip(clip, tmp_path / "demo.mp4", 0.2, 1.0) == 20
+    card = title_card(["Title", ["row", "1", "2"]])
+    assert card.shape == (FRAME_SIZE[1], FRAME_SIZE[0], 3)
+    assert concat_videos([(card, 0.4), tmp_path / "demo.mp4"], tmp_path / "all.mp4", 25) == 30
+    cap = cv2.VideoCapture(str(tmp_path / "all.mp4"))
+    assert (int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))) == FRAME_SIZE
+    cap.release()
+
+
+def test_pause_freezes_with_caption(tmp_path):
+    from holdon.visualization.demo import CAPTION_HEIGHT, FRAME_SIZE, ClipPart, Pause, caption_band, concat_videos
+    from holdon.visualization.overlay import open_video_writer
+
+    w, h = FRAME_SIZE
+    src = tmp_path / "clip.mp4"
+    writer = open_video_writer(src, 25, FRAME_SIZE)
+    for i in range(10):
+        writer.write(np.full((h, w, 3), 200, np.uint8))
+    writer.release()
+    frame = np.full((h, w, 3), 200, np.uint8)
+    out = caption_band(frame, "Left hand on hold 27")
+    assert (out[: h - CAPTION_HEIGHT] == 200).all() and out[h - CAPTION_HEIGHT:].mean() < 100
+    # The clip starts at 2.0 s of its source; the pause at 2.2 s is its frame 5, held for 0.4 s (10 frames).
+    part = ClipPart(src, 2.0, (Pause(2.2, "caption", 0.4),))
+    assert concat_videos([part], tmp_path / "out.mp4", 25) == 20

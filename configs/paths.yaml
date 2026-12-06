@@ -26,3 +26,4 @@ versions:
   pose2d_kilter: rtmw-x-384-kilter_2026-12-04              # RTMW on the 14 Kilter climbs (cross-dataset test)
   pose2d_vitpose_kilter: vitpose-plus-huge-kilter_2026-12-04  # ViTPose++-H on the Kilter climbs (WHAM input)
   distance3d: wham3d_2026-12-03             # Track 3: WHAM + wall pose, depth anchored (torso 0.20 m), 22 videos
+  distance3d_kilter: wham3d-kilter-f1065_2026-12-05  # Track 3 on the 14 Kilter climbs (two planes, focal 1065 px)

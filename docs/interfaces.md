@@ -240,7 +240,18 @@ Every track runs unchanged on the Kilter clips (`kilter.zip`, installed to `data
 | Camera | iPhone 15 Pro on a tripod; the files carry no focal length, so intrinsics are estimated (the known board size and the 15° panel angle can check it) |
 | Splits | none: models and parameters tuned on The Way Up are applied as they are (no retuning on Kilter) |
 
+| Camera (Track 3) | 0.8× zoom, focal **1065 px** for WHAM and both plane poses (`configs/track3.yaml` → `kilter.focal_length_px`); distance files `versions.distance3d_kilter` |
+
 Outputs keep the formats above with the clip id as video id (e.g. `distance3d/<version>/k07_c2_r3.npz`).
+
+## 6b. System entry point — FIXED behaviour (3D line)
+
+`holdon.pipeline.Pipeline` runs any track on any video of either dataset: `detect(track, source)` returns
+§4 events, `fit(track, exclude_participant)` the fitted model. A The Way Up video is always predicted by the
+model fitted without its participant, so its events equal the track's `events_lopo.csv`; a Kilter clip by
+the model fitted on all 22 videos. Which config each track runs with and which data versions each dataset
+reads: `configs/pipeline.yaml`. A new track joins by adding its fit / predict case there and in
+`Pipeline.fit` / `Pipeline.detect`; `scripts/compare_tracks.py` then reports it next to the others.
 
 ## 7. Track 2 features — FLEXIBLE (learning line)
 

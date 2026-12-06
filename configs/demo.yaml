@@ -1,0 +1,53 @@
+# Demo video (scripts/assemble_demo.py): title cards and clips in order, 1920x1080, 25 fps.
+# Clips are rendered with holdon.visualization.demo from the pipeline events (scripts/compare_tracks.py).
+# Windows were picked from those events (most Track 1 false hand contacts that Track 2 avoids; most occluded
+# hand frames that Track 3 recalls and Track 1 misses). Card text: ASCII only (OpenCV Hershey fonts); a
+# line given as a list is a table row. A clip's pauses freeze it at ``at`` (seconds in the source video) for
+# 2 s with a caption; each caption was checked against the events and labels at that frame.
+fps: 25
+card_seconds: 5
+tracks: [1, 2, 3]
+out: results/videos/holdon_demo.mp4
+parts:
+  - card:
+      - "HoldOn: hold contacts from a single climbing video"
+      - "CS5330 Team 06"
+      - "Track 1: 2D keypoint rule   |   Track 2: SVM on 2D cues   |   Track 3: 3D body (WHAM) to wall distance"
+      - "Orange box: labelled contact. Magenta T1, blue T2, green T3: each track's contact."
+  - card:
+      - "1. A dense route (The Way Up, p5 orange)"
+      - "A hand passes in front of the next hold: Tracks 1 and 3 report contacts that did not happen,"
+      - "Track 2 (motion and context cues) avoids most of them."
+  - clip:
+      video: p5_orange
+      start: 37
+      end: 57
+      pauses:
+        - {at: 49.5, text: "Left hand on hold 27. Tracks 1 and 3 report hold 26, which it does not touch; Track 2 reports none."}
+  - card:
+      - "2. A hidden hand (The Way Up, p6 orange)"
+      - "The body hides the hand on the hold: Track 1's 2D fingertips miss the contact,"
+      - "Tracks 2 and 3 keep most of the contact; Track 3's 3D body keeps the most."
+  - clip:
+      video: p6_orange
+      start: 50
+      end: 70
+      pauses:
+        - {at: 64.5, text: "Right hand hidden by the body, on hold 28. Tracks 1 and 2 still report hold 27; Track 3 finds 28."}
+  - card:
+      - "3. Our own phone video (Kilter board, k09)"
+      - "Another wall, camera and climber. Every track is fitted on The Way Up only, nothing retuned."
+  - clip:
+      video: k09_c5_r3
+      start: 0
+      end: 20
+      pauses:
+        - {at: 6.0, text: "Right hand hidden by the body, on hold 5. Track 1 reports hold 7; Tracks 2 and 3 find 5."}
+  - seconds: 9   # numbers: results/tables/track_comparison.md
+    card:
+      - "Results (macro F1 at tIoU > 0 unless stated)"
+      - ["", "Track 1", "Track 2", "Track 3"]
+      - ["The Way Up, 22 videos, leave-one-participant-out", "0.864", "0.915", "0.831"]
+      - ["Kilter, 14 climbs, nothing retuned", "0.883", "0.915", "0.877"]
+      - ["False hand contacts (The Way Up)", "91", "38", "102"]
+      - ["Occluded hand frames recalled (Kilter)", "0.711", "0.812", "0.980"]

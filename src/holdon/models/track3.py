@@ -24,9 +24,10 @@ from holdon.data.external import Distance3D, load_distance3d
 from holdon.data.video import video_info
 from holdon.data.wayup import Hold
 from holdon.evaluation import grouped
+from holdon.features import kilter3d
 from holdon.evaluation.grouped import experience_groups, load_experience
 from holdon.evaluation.matching import match_events
-from holdon.evaluation.metrics import FEET, HANDS, evaluate
+from holdon.evaluation.metrics import FEET, HANDS, evaluate, macro_metrics, objective_value, video_counts
 from holdon.evaluation.report import breakdown_report, load_ground_truth, metrics_table, threshold_label
 from holdon.events import LIMBS, ContactEvent, write_events
 from holdon.models.rules import smooth_distances, track3_events
@@ -107,8 +108,12 @@ def hold_spacing_px(holds: Sequence[Hold]) -> tuple[float, float]:
 def errors_report(
     preds: Mapping[str, Sequence[ContactEvent]], gt: Mapping[str, Sequence[ContactEvent]],
     dists: Mapping[str, Distance3D], holds: Mapping[str, Sequence[Hold]], threshold: float, title: str,
+    predictions: str = "Held-out predictions (LOPO)", frame_size: str = "720×1280",
 ) -> list[str]:
-    """Markdown: error kinds per route at one tIoU threshold, and hold density per route."""
+    """Markdown: error kinds per route at one tIoU threshold, and hold density per route.
+
+    ``predictions`` describes where the predictions come from, ``frame_size`` the video size of the pixels.
+    """
     routes = sorted({grouped.route_of(v) for v in gt})
     counts = {r: Counter() for r in routes}
     spacing: dict[str, list[tuple[int, float, float]]] = {r: [] for r in routes}
@@ -117,19 +122,49 @@ def errors_report(
         counts[r] += error_breakdown(preds.get(vid, []), gt[vid], dists[vid], threshold)
         spacing[r].append((len(holds[vid]), *hold_spacing_px(holds[vid])))
     lines = [f"# {title}", "",
-             f"Held-out predictions (LOPO), tIoU {threshold_label(threshold)}. Unmatched events are classified "
+             f"{predictions}, tIoU {threshold_label(threshold)}. Unmatched events are classified "
              "by what the same limb does at the same time in the ground truth (FP) or in the predictions (FN).",
              "", "| Kind | " + " | ".join(routes) + " | all |", "|" + " --- |" * (len(routes) + 2)]
     for kind in ERROR_KINDS:
         lines.append(f"| {kind} | " + " | ".join(str(counts[r][kind]) for r in routes)
                      + f" | {sum(counts[r][kind] for r in routes)} |")
-    lines += ["", "Hold density (medians over the route's videos; pixels in the 720×1280 video):", "",
+    lines += ["", f"Hold density (medians over the route's videos; pixels in the {frame_size} video):", "",
               "| Route | holds per video | nearest other hold (centre distance) | box size |",
               "| --- | --- | --- | --- |"]
     for r in routes:
         s = np.array(spacing[r])
         lines.append(f"| {r} | {np.median(s[:, 0]):.0f} | {np.median(s[:, 1]):.1f} | {np.median(s[:, 2]):.1f} |")
     return lines
+
+
+def load_wayup(root: Path, dist_dir: Path) -> tuple[dict, dict[str, Distance3D], dict[str, list[Hold]]]:
+    """Labelled events, distance files and holds of the 22 The Way Up videos (frame counts checked)."""
+    frames: dict[str, int] = {}
+    labeled = load_ground_truth(root, lambda rec, route: frames.setdefault(
+        wayup.video_id(rec, route), video_info(wayup.video_path(root, rec, route)).num_frames))
+    dists, holds = {}, {}
+    for vid in labeled:
+        rec, route = vid.rsplit("_", 1)
+        holds[vid] = wayup.load_holds(root / rec / f"{route}_routeAnnotation.json")
+        d = load_distance3d(dist_dir / f"{vid}.npz")
+        if d.num_frames != frames[vid]:
+            raise ValueError(f"{vid}: distance file has {d.num_frames} frames, video {frames[vid]}")
+        dists[vid] = d
+    return labeled, dists, holds
+
+
+def make_predictor(dists: Mapping[str, Distance3D], configs: Sequence[Mapping[str, Any]], fps: float = wayup.FPS):
+    """``predict(video_id, config) -> events`` with the distances pre-smoothed once per window of ``configs``."""
+    windows = sorted({int(c.get("smoothing_frames", 1)) for c in configs})
+    smoothed = {(vid, w): smoothed_copy(d, w) for vid, d in dists.items() for w in windows}
+
+    def predict(vid: str, c: Mapping[str, Any]) -> list[ContactEvent]:
+        w = int(c.get("smoothing_frames", 1))
+        if (vid, w) not in smoothed:
+            smoothed[(vid, w)] = smoothed_copy(dists[vid], w)
+        return track3_events(smoothed[(vid, w)], {**c, "smoothing_frames": 1}, float(fps))
+
+    return predict
 
 
 def run_track3(cfg: dict[str, Any], eval_cfg: Mapping[str, Any], paths: Mapping[str, Any]) -> Path:
@@ -150,31 +185,15 @@ def run_track3(cfg: dict[str, Any], eval_cfg: Mapping[str, Any], paths: Mapping[
     out_dir = Path(paths["results"]) / "track3" / f"{version}_{cfg['run_name']}"
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    frames: dict[str, int] = {}
-    labeled = load_ground_truth(root, lambda rec, route: frames.setdefault(
-        wayup.video_id(rec, route), video_info(wayup.video_path(root, rec, route)).num_frames))
+    labeled, dists, holds = load_wayup(root, dist_dir)
     videos = {vid: vid.rsplit("_", 1)[0] for vid in labeled}
     gt = {vid: [le.event for le in labeled[vid]] for vid in labeled}
-    dists, holds = {}, {}
-    for vid in labeled:
-        rec, route = vid.rsplit("_", 1)
-        holds[vid] = wayup.load_holds(root / rec / f"{route}_routeAnnotation.json")
-        d = load_distance3d(dist_dir / f"{vid}.npz")
-        if d.num_frames != frames[vid]:
-            raise ValueError(f"{vid}: distance file has {d.num_frames} frames, video {frames[vid]}")
-        dists[vid] = d
 
     tuning = cfg["tuning"]
     grid = dict(tuning["grid"])
     configs = expand_grid(cfg, grid)
-    windows = sorted({int(c.get("smoothing_frames", 1)) for c in configs})
-    smoothed = {(vid, w): smoothed_copy(d, w) for vid, d in dists.items() for w in windows}
-    fps = float(wayup.FPS)
+    predict = make_predictor(dists, configs)
     logger.info("%s: %d videos, %d configs per fold", version, len(videos), len(configs))
-
-    def predict(vid: str, c: Mapping[str, Any]) -> list:
-        w = int(c.get("smoothing_frames", 1))
-        return track3_events(smoothed[(vid, w)], {**c, "smoothing_frames": 1}, fps)
 
     result = lopo_tune(videos, predict, gt, configs, list(grid), wayup.participant_of, thresholds,
                        tuning["objective"])
@@ -208,3 +227,79 @@ def run_track3(cfg: dict[str, Any], eval_cfg: Mapping[str, Any], paths: Mapping[
     (out_dir / "errors.md").write_text("\n".join(errors) + "\n", encoding="utf-8")
     logger.info("wrote %s", out_dir)
     return out_dir
+
+
+def run_track3_kilter(cfg: dict[str, Any], eval_cfg: Mapping[str, Any], paths: Mapping[str, Any],
+                      kilter_version: str) -> Path:
+    """Cross-dataset test: tune Track 3 on all 22 The Way Up videos, apply it unchanged to the Kilter clips.
+
+    The grid of ``configs/track3.yaml`` is scored on every The Way Up video (no Kilter data is used for
+    tuning); the best config predicts the Kilter clips that have a distance file in ``kilter_version``.
+    Writes ``<results>/track3/<kilter_version>_<run_name>/``: ``events.csv``, ``config.yaml`` (with the
+    chosen values), ``metrics.md`` (the ``scripts/evaluate.py`` report, routes r1-r6) and ``errors.md``.
+    """
+    version = cfg.get("distance_version") or paths["versions"]["distance3d"]
+    thresholds = [float(t) for t in eval_cfg["tiou_thresholds"]]
+    wayup_root, kilter_root = Path(paths["raw"]["wayup"]), Path(paths["raw"]["kilter"])
+    dist_root = Path(paths["processed"]["distance3d"])
+    out_dir = Path(paths["results"]) / "track3" / f"{kilter_version}_{cfg['run_name']}"
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    labeled, dists, _ = load_wayup(wayup_root, dist_root / version)
+    gt = {vid: [le.event for le in labeled[vid]] for vid in labeled}
+    tuning = cfg["tuning"]
+    grid = dict(tuning["grid"])
+    configs = expand_grid(cfg, grid)
+    predict = make_predictor(dists, configs)
+    scores = [objective_value(macro_metrics(video_counts(predict(v, c), gt[v], thresholds) for v in labeled),
+                              tuning["objective"]) for c in configs]
+    best = configs[int(np.argmax(scores))]
+    chosen = {k: _dotted(best, k) for k in grid}
+    logger.info("tuned on %d The Way Up videos (%s %.3f): %s", len(labeled), tuning["objective"], max(scores), chosen)
+
+    k_labeled, k_dists, k_holds, k_sizes = {}, {}, {}, set()
+    for path in sorted((dist_root / kilter_version).glob("*.npz")):
+        d = load_distance3d(path)
+        clip = d.video_id
+        info = video_info(kilter_root / "clips" / f"{clip}.mp4")
+        n = info.num_frames
+        k_sizes.add(f"{info.width}×{info.height}")
+        if d.num_frames != n:
+            raise ValueError(f"{clip}: distance file has {d.num_frames} frames, clip {n}")
+        k_dists[clip] = d
+        k_labeled[clip] = wayup.load_hold_usage(kilter_root / "labels" / f"{clip}_holdUsage.csv", clip, n)
+        k_holds[clip] = wayup.load_holds(kilter_root / "annotations" / f"{kilter3d.route_of(clip)}_routeAnnotation.json")
+    if not k_dists:
+        raise ValueError(f"no distance files in {dist_root / kilter_version}")
+    k_size = " / ".join(sorted(k_sizes))
+    k_predict = make_predictor(k_dists, [best])
+    preds = {clip: k_predict(clip, best) for clip in k_dists}
+    k_gt = {clip: [le.event for le in k_labeled[clip]] for clip in k_labeled}
+
+    write_events([e for clip in preds for e in preds[clip]], out_dir / "events.csv")
+    (out_dir / "config.yaml").write_text(yaml.safe_dump({**cfg, **chosen, "kilter_version": kilter_version},
+                                                        sort_keys=False), encoding="utf-8")
+    lines = breakdown_report(preds, k_labeled, thresholds,
+                             title=f"Track 3 on Kilter — {kilter_version}, {cfg['run_name']} "
+                                   f"(tuned on The Way Up {version}, no Kilter tuning)")
+    wayup_m = macro_metrics(video_counts(predict(v, best), gt[v], thresholds) for v in labeled)
+    lines += ["", "## Config (tuned on all 22 The Way Up videos)", "",
+              "| " + " | ".join(grid) + " |", "|" + " --- |" * len(grid),
+              "| " + " | ".join(str(chosen[k]) for k in grid) + " |", "",
+              "Same config on The Way Up (in-sample, for reference; the LOPO numbers are in "
+              f"`track3/{version}_{cfg['run_name']}`):", "",
+              *metrics_table([("The Way Up, all", wayup_m)], thresholds)]
+    (out_dir / "metrics.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    errors = errors_report(preds, k_gt, k_dists, k_holds, thresholds[-1],
+                           title=f"Track 3 errors on Kilter — {kilter_version}, {cfg['run_name']}",
+                           predictions="Config tuned on The Way Up, applied unchanged", frame_size=k_size)
+    (out_dir / "errors.md").write_text("\n".join(errors) + "\n", encoding="utf-8")
+    logger.info("wrote %s", out_dir)
+    return out_dir
+
+
+def _dotted(cfg: Mapping[str, Any], key: str) -> Any:
+    node: Any = cfg
+    for part in key.split("."):
+        node = node[part]
+    return node

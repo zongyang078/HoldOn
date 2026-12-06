@@ -57,7 +57,7 @@ Each person owns one line end to end and commits from their own GitHub account.
 | --- | --- | --- |
 | B: 2D line | Phase 2 (pose export, Track 1 + fingertip/toe, ViTPose comparison); Kilter recorded, converted, annotated and labelled (14 clips, 222 contacts); `kilter.zip` on the Drive; Kilter 2D pose (RTMW + ViTPose, `*-kilter_2026-12-04`); Track 1 cross-dataset test (F1 0.883, no retuning); Kilter hold detection (HSV, held-out P 0.95 / R 0.76) and Track 1 on detected boxes | upload the Kilter pose folders to the Drive |
 | C: Learning line | Phase 2 (evaluation module, Track 2 v1) | Track 2 with 3D features (distance files available since 2026-12-03); ablation; grouped analysis; failure gallery; evaluation unit tests |
-| A: 3D line | depth anchoring; WHAM on all 22 videos; distance files `wham3d_2026-12-03`; Track 3 LOPO rule; two-plane code for Kilter | Kilter focal length (from the lens, ~1000–1150 px), WHAM (input: `versions.pose2d_vitpose_kilter`) and Track 3 on Kilter; visualizations; integration; demo video |
+| A: 3D line | depth anchoring; WHAM on all 22 videos; distance files `wham3d_2026-12-03`; Track 3 LOPO rule; Track 3 on Kilter (focal 1065 px, `wham3d-kilter-f1065_2026-12-05`, F1 0.877); integration (`holdon.pipeline`, `scripts/detect_contacts.py`, `scripts/compare_tracks.py`); multi-track timeline and overlay (`holdon.visualization.demo`, `scripts/make_demo.py`); demo video (`scripts/assemble_demo.py`, 95 s, H.264, `deliverables/demo/HoldOn_Demo.mp4`, course use only); 3D-line report sections drafted (`docs/final_report_3d_line.md`) | merge the 3D-line sections into the final report |
 
 ## 4. Course requirements (Phase 3, due Dec 8)
 

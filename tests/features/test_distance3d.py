@@ -194,3 +194,20 @@ def test_compute_distance3d_planes_uses_each_holds_plane():
                                   d3.compute_distance3d_planes(_wham(cam_pts), [main], [0, 0], holds))
     with pytest.raises(ValueError):
         d3.compute_distance3d_planes(_wham(cam_pts), [main, kicker], [0], holds)
+
+
+def test_load_wham_splits_limb_vertices_and_checks_format(tmp_path):
+    counts = np.array([2, 1, 1, 3])
+    verts = np.arange(5 * counts.sum() * 3, dtype=np.float32).reshape(5, counts.sum(), 3)
+    fields = dict(format_version=d3.WHAM_FORMAT_VERSION, limbs=np.array(LIMBS), limb_verts=verts,
+                  limb_vertex_counts=counts, video_id="p0_green", focal_length=590.0, width=W, height=H,
+                  valid=np.array([1, 1, 0, 1, 1]), reproj_err_px=np.zeros(5, np.float32))
+    np.savez(tmp_path / "ok.npz", **fields)
+    w = d3.load_wham(tmp_path / "ok.npz")
+    assert w.video_id == "p0_green" and w.focal_length == 590.0 and w.valid.tolist() == [1, 1, 0, 1, 1]
+    assert [w.limb_points[limb].shape[1] for limb in LIMBS] == [2, 1, 1, 3]
+    np.testing.assert_array_equal(w.limb_points["right_hand"][:, 0], verts[:, 2])
+    assert w.joints is None
+    np.savez(tmp_path / "old.npz", **{**fields, "format_version": d3.WHAM_FORMAT_VERSION + 1})
+    with pytest.raises(ValueError, match="format_version"):
+        d3.load_wham(tmp_path / "old.npz")

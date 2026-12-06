@@ -16,6 +16,8 @@ under `data/`. Outputs under `results/<track>/` are git-ignored; the tables quot
 | Track 1, fingertip/toe | `python3 scripts/tune_track1.py --keypoints fingertip_toe` | `results/track1/…_fingertip_toe/` |
 | Track 1, ViTPose (paper setting) | `python3 scripts/tune_track1.py --pose-version vitpose-plus-huge_2026-11-18` | `results/track1/vitpose-plus-huge_2026-11-18_wrist_ankle/` |
 | Track 1, untuned rule (no LOPO) | `python3 scripts/run_track1.py` | `results/track1/<run>/events.csv` |
+| Minimum-duration study (Tracks 1 and 3) and the short-contact rule (~15 min CPU) | `python3 scripts/min_duration_study.py` | `results/tables/min_duration_study.md`, `results/figures/min_duration_sweep.png` |
+| Track 1 + short-contact rule (one hold per limb) | `python3 scripts/tune_track1.py --keypoints fingertip_toe --short-contacts` | `results/track1/…_fingertip_toe_short/` |
 | Track 1 figures | `python3 scripts/make_track1_figures.py` (after the fingertip/toe run) | `results/figures/track1_*` |
 | Track 1 demo video | `python3 scripts/make_overlay.py --video p8_orange --scale 0.75` (after the fingertip/toe run) | `results/videos/track1_*.mp4` |
 | Track 2 v1, SVM on 2D overlap + stillness (CPU, ~3 min) | `python3 scripts/run_track2.py` | `results/track2/rtmw-x-384_2026-11-18_v1/metrics.md` |
@@ -49,6 +51,7 @@ The labelled data is in `kilter.zip`; the first four rows rebuild it from the iP
 | Hold detection (HSV LED colour) vs manual boxes | `python3 scripts/detect_kilter_holds.py` | `results/tables/kilter_hold_detection.md`, `results/figures/kilter_hold_detection_r4.jpg` |
 | Track 1 cross-dataset test (tuned on all of The Way Up, applied unchanged) | `python3 scripts/kilter_track1.py --keypoints fingertip_toe` (also `--keypoints wrist_ankle`) | `results/track1/rtmw-x-384-kilter_2026-12-04_<keypoints>/metrics.md` |
 | Track 1 cross-dataset test, ViTPose | `python3 scripts/kilter_track1.py --pose-version vitpose-plus-huge_2026-11-18 --kilter-pose-version vitpose-plus-huge-kilter_2026-12-04 --keypoints wrist_ankle` | `results/track1/vitpose-plus-huge-kilter_2026-12-04_wrist_ankle/` |
+| Track 1 cross-dataset test + short-contact rule | `python3 scripts/kilter_track1.py --keypoints fingertip_toe --short-contacts` | `results/track1/rtmw-x-384-kilter_2026-12-04_fingertip_toe_short/` |
 
 ## Data maintenance
 

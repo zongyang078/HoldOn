@@ -107,8 +107,9 @@ Each section below links its details; in addition:
 
 ## Known issues
 
-- Contacts shorter than the tuned minimum duration (2.0 s for Tracks 1 and 3, 1.0 s for Track 2) are missed;
-  wall pushes (`w`) are never predicted.
+- Contacts shorter than the tuned minimum duration (2.0 s for Tracks 1 and 3, 1.0 s for Track 2) are mostly
+  missed; a one-hold-per-limb rule recovers most of them for Track 1 ([docs/results.md](docs/results.md#short-contacts-and-the-2-s-minimum-duration)).
+  Wall pushes (`w`) are never predicted.
 - Camera intrinsics are unknown for The Way Up (one fitted focal length) and cannot be fitted from the Kilter
   board corners (estimated from the iPhone lens instead).
 - Track 3 is weaker on the denser orange route (more, closer holds).

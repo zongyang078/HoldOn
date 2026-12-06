@@ -12,10 +12,14 @@ never from Kilter labels. Writes ``<results>/track1/<kilter pose version>_<keypo
 - ``metrics.md``: P / R / F1 of the four runs (unchanged / scaled x manual / detected holds), with hands /
   feet, route and occlusion breakdowns for the manual-hold runs.
 
+With ``--short-contacts`` the tuning grid also covers the short-contact rule (``tuning.short_contacts_grid``)
+and the run folder ends in ``_short``.
+
 Usage:
     python3 scripts/kilter_track1.py --keypoints fingertip_toe
     python3 scripts/kilter_track1.py --pose-version vitpose-plus-huge_2026-11-18 \\
         --kilter-pose-version vitpose-plus-huge-kilter_2026-12-04 --keypoints wrist_ankle
+    python3 scripts/kilter_track1.py --keypoints fingertip_toe --short-contacts
 """
 
 from __future__ import annotations
@@ -35,7 +39,9 @@ from holdon.evaluation.report import breakdown_report, metrics_table
 from holdon.events import write_events
 from holdon.models.hold_detection import detect_in_clip, detected_as_holds
 from holdon.models.rules import track1_events
-from holdon.models.track1_tuning import expand_grid, get_dotted, median_climber_height, tune_on_all
+from holdon.models.track1_tuning import (
+    expand_grid, get_dotted, median_climber_height, track1_predictor, tune_on_all,
+)
 
 
 def main() -> None:
@@ -49,6 +55,8 @@ def main() -> None:
     parser.add_argument("--kilter-pose-version",
                         help="Kilter pose version of the same model (default: versions.pose2d_kilter)")
     parser.add_argument("--keypoints", help="override keypoints (wrist_ankle | fingertip_toe)")
+    parser.add_argument("--short-contacts", action="store_true",
+                        help="also tune the short-contact rule (tuning.short_contacts_grid)")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     logging.getLogger("holdon.data.wayup").setLevel(logging.ERROR)  # known label quirks
@@ -78,10 +86,13 @@ def main() -> None:
     model = poses[next(iter(poses))].model
     prefix = next(p for p in tuning["min_score_grid"] if model.startswith(p))
     grid[f"min_score.{prefix}"] = tuning["min_score_grid"][prefix]
+    if args.short_contacts:
+        grid.update(tuning["short_contacts_grid"])
+        cfg["short_contacts"]["exclusive"] = True
     configs = expand_grid(cfg, grid)
     logging.info("tuning on %d The Way Up videos, %d configs", len(poses), len(configs))
     best = copy.deepcopy(configs[tune_on_all(
-        list(poses), lambda v, c: track1_events(poses[v], holds[v], c), gt, configs, thresholds,
+        list(poses), track1_predictor(poses, holds), gt, configs, thresholds,
         tuning["objective"])])
 
     # Kilter: apply unchanged.
@@ -108,7 +119,8 @@ def main() -> None:
     runs = {name: {c.clip_id: track1_events(kposes[c.clip_id], hold_sets[c.clip_id], run_cfg) for c in clips}
             for name, run_cfg, hold_sets in settings}
 
-    out_dir = Path(paths["results"]) / "track1" / f"{kilter_version}_{cfg['keypoints']}"
+    suffix = "_short" if args.short_contacts else ""
+    out_dir = Path(paths["results"]) / "track1" / f"{kilter_version}_{cfg['keypoints']}{suffix}"
     out_dir.mkdir(parents=True, exist_ok=True)
     write_events([e for v in runs["unchanged"].values() for e in v], out_dir / "events.csv")
     write_events([e for v in runs["scaled"].values() for e in v], out_dir / "events_scaled.csv")
@@ -119,7 +131,8 @@ def main() -> None:
     (out_dir / "config.yaml").write_text(yaml.safe_dump(saved, sort_keys=False))
 
     chosen = ", ".join(f"`{k}` = {get_dotted(best, k)}" for k in grid)
-    lines = [f"# Track 1 on Kilter — {kilter_version}, {cfg['keypoints']}", "",
+    rule = " + short-contact rule (one hold per limb)" if args.short_contacts else ""
+    lines = [f"# Track 1 on Kilter — {kilter_version}, {cfg['keypoints']}{rule}", "",
              f"Config tuned on all 22 The Way Up videos ({cfg['pose_version']}, objective "
              f"{tuning['objective']}): {chosen}. Applied to {len(clips)} Kilter climbs without retuning. "
              f"*Scaled*: `distance_px` × {scale:.2f} (median climber box height Kilter / The Way Up) = "

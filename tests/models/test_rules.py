@@ -91,3 +91,53 @@ def test_track3_events_threshold_duration_and_gaps():
     events = track3_events(d, CFG3, fps=25.0)
     assert [(e.limb, e.hold_id, e.start_frame, e.end_frame) for e in events] == [("right_hand", "0", 5, 24)]
     assert track3_events(d, {**CFG3, "distance_threshold_m": 0.01}, fps=25.0) == []
+
+
+def test_gate_events_short_contact_rule():
+    import numpy as np
+
+    from holdon.events import ContactEvent
+    from holdon.models.rules import gate_events
+
+    def e(limb, hold, start, end):
+        return ContactEvent("v", limb, hold, start, end, 1.0)
+
+    events = [e("left_hand", "1", 0, 99),      # 4 s: long
+              e("left_hand", "2", 40, 64),     # 1 s, overlaps the long contact on hold 1: neighbour flicker
+              e("left_hand", "3", 200, 224),   # 1 s, isolated and still
+              e("left_hand", "4", 300, 324),   # 1 s, isolated and moving
+              e("left_hand", "5", 400, 404),   # 0.2 s: too short
+              e("left_foot", "6", 500, 524)]   # 1 s foot contact
+    speed = np.full(600, 0.05)
+    speed[200:225] = 0.002
+    speeds = {"left_hand": speed, "left_foot": np.zeros(600)}
+    base = {"min_duration_s": 2.0}
+
+    def kept(rule):
+        return [x.hold_id for x in gate_events(events, speeds, {**base, "short_contacts": rule}, 25.0)]
+
+    assert kept({"min_duration_s": None}) == ["1"]
+    assert kept({"min_duration_s": 0.5, "limbs": "hands", "exclusive": True, "max_speed": None}) == ["1", "3", "4"]
+    assert kept({"min_duration_s": 0.5, "limbs": "hands", "exclusive": False, "max_speed": None}) == ["1", "2", "3", "4"]
+    assert kept({"min_duration_s": 0.5, "limbs": "hands", "exclusive": True, "max_speed": 0.01}) == ["1", "3"]
+    assert kept({"min_duration_s": 0.5, "limbs": "all", "exclusive": True, "max_speed": None}) == ["6", "1", "3", "4"]
+    assert [x.hold_id for x in gate_events(events, speeds, {"min_duration_s": 0.5}, 25.0)] == ["6", "1", "2", "3", "4"]
+
+
+def test_track1_predictor_matches_track1_events_and_reuses_raw():
+    from unittest import mock
+
+    from holdon.models import track1_tuning
+
+    holds = [Hold("0", 0, 0, 20, 20, False), Hold("1", 100, 0, 120, 20, False)]
+    xy = np.full((80, 2), 60.0)
+    xy[5:45] = (10, 10)
+    xy[50:60] = (110, 10)
+    pose = _pose(xy)
+    configs = [{**CFG, "min_duration_s": md, "short_contacts": sc}
+               for md in (0.5, 1.0) for sc in ({"min_duration_s": None}, {"min_duration_s": 0.2})]
+    with mock.patch.object(track1_tuning, "track1_raw", wraps=track1_tuning.track1_raw) as raw:
+        predict = track1_tuning.track1_predictor({"p0_green": pose}, {"p0_green": holds})
+        for c in configs:
+            assert predict("p0_green", c) == track1_events(pose, holds, c)
+    assert raw.call_count == 1  # duration and short-contact settings reuse one raw decode

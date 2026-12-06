@@ -20,6 +20,17 @@ assign: nearest        # nearest: one hold per limb and frame | all: every box c
 min_duration_s: 0.5    # The Way Up rule: contact must last at least 0.5 s
 merge_gap_frames: 2    # merge contact runs separated by at most this many frames before the duration check
 
+# Short contacts (holdon.models.rules.gate_events): contacts between short_contacts.min_duration_s and
+# min_duration_s are kept if the limb is in `limbs`, does not overlap a long contact of the same limb on another
+# hold (`exclusive`: one hold per limb at a time) and, if max_speed is set, is still (median speed over the
+# contact in climber box heights per frame). min_duration_s null = off, the plain rule.
+# Study: results/tables/min_duration_study.md.
+short_contacts:
+  min_duration_s: null
+  limbs: hands           # hands | all
+  exclusive: true
+  max_speed: null
+
 # LOPO tuning (scripts/tune_track1.py): every combination is scored on the training participants
 # of each fold; the best one is applied to the held-out participant.
 tuning:
@@ -32,3 +43,6 @@ tuning:
   min_score_grid:               # keyed by pose model prefix like min_score
     rtmw: [0.25, 0.5, 1.0, 1.5]
     vitpose: [0.05, 0.1, 0.2, 0.3]
+  short_contacts_grid:          # added to the grid by tune_track1.py --short-contacts (and the study script)
+    short_contacts.min_duration_s: [0.5, 1.0]
+    short_contacts.limbs: [hands, all]

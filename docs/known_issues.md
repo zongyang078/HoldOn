@@ -8,8 +8,11 @@ Dataset quirks (`p2a` / `p2b` are one climber, an unparseable label row, a missi
 ## Methods and results
 
 - **Short contacts are missed.** LOPO tuning picks a 2.0 s minimum duration for Track 1 and Track 3 and 1.0 s
-  for Track 2, so shorter contacts cannot be found (Track 1: 137 of 939 labelled contacts, 66 of them hands;
-  Track 2: 40). The Way Up's own rule is 0.5 s.
+  for Track 2, so shorter contacts are mostly missed (Track 1: recall 0.41 for contacts under 2 s, 114 of 908;
+  The Way Up's own rule is 0.5 s). The 2 s mainly suppresses a gripping hand touching the neighbouring box.
+  Track 1's short-contact rule (one hold per limb) raises that recall to 0.72 (Kilter 0.73) but is reported
+  as a variant, not as Track 1 ([results.md](results.md#short-contacts-and-the-2-s-minimum-duration)); it
+  does not help at tIoU ≥ 0.5 and is not applied to Tracks 2 and 3.
 - **Wall pushes (`w`) are never predicted** by any track: 31 of 939 events in The Way Up, 18 of 222 in Kilter,
   always counted as false negatives ([interfaces.md §5](interfaces.md)).
 - **Track 3 on the orange route:** event F1 0.800 vs 0.863 on green at tIoU > 0; the labelled hold is the

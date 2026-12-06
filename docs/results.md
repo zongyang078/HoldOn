@@ -40,7 +40,7 @@ Main findings so far:
   10 predictions while the limb touches nothing; most of its errors pick a neighbouring hold, mainly on the
   denser orange route (F1 0.800 vs 0.863 on green).
 - **Minimum duration:** the LOPO folds pick 2.0 s for Track 1 and Track 3 and 1.0 s for Track 2, so contacts
-  shorter than that are missed (Track 1: 137 of 939).
+  shorter than that are mostly missed; why, and a rule that recovers them: [next section](#short-contacts-and-the-2-s-minimum-duration).
 - **Paper:** The Way Up reports ~86.6% / ~69% *accuracy* (tIoU > 0 / > 0.5) for its ViTPose baseline; our
   closest setting reaches F1 0.795 / 0.706. Different metrics: context only, not a like-for-like comparison.
 
@@ -50,6 +50,48 @@ Supporting analyses: [Track 3 depth anchoring](../results/tables/track3_depth_an
 [Track 1 breakdowns](../results/tables/track1_rtmw-x-384_2026-11-18_fingertip_toe_breakdowns.md).
 Figures: `results/figures/` (all tracks against the labels over a whole video: `timeline_p5_orange.png`,
 `timeline_p6_orange.png`, `timeline_k09_c5_r3.png`, from `scripts/make_demo.py`). Phase 2 write-up (frozen): [phase2_results.md](phase2_results.md).
+
+## Short contacts and the 2 s minimum duration
+
+Why LOPO picks 2 s, and what it costs: [min-duration study](../results/tables/min_duration_study.md)
+(`scripts/min_duration_study.py`), figure `results/figures/min_duration_sweep.png`. Every number is held out
+(the other grid keys LOPO-tuned for each fixed minimum duration).
+
+- **Only 12.6% of the contacts are shorter than 2 s** (114 of 908, wall pushes excluded), mostly hands. Contacts
+  of 2 s or more are found ~95% of the time; under the 2 s rule shorter ones only 41%.
+- **The F1 curve is flat.** Track 1 F1 @>0 is 0.844 / 0.870 / 0.864 / 0.862 at 0.5 / 1 / 2 / 2.5 s, Track 3
+  0.829 / 0.829 / 0.831 / 0.821. The minimum duration trades precision for recall: from 0.5 to 2 s Track 1's
+  false hand contacts drop from 201 to 91 while recall of contacts under 2 s falls from 0.84 to 0.41. 2 s wins
+  the tuning objective (mean F1 over the three tIoU thresholds) by a small margin at tIoU ≥ 0.5.
+- **The short false contacts are not hands passing by.** Of 209 false Track 1 hand contacts of 0.5–2 s (a
+  typical fold config), 185 (89%) happen while that hand is labelled on *another* hold: a gripping hand's
+  fingertips touch the neighbouring box. Only 22 are a hand that touches nothing. The hand is still in both
+  cases, so a stillness condition cannot separate them (median speed 0.0043 vs 0.0042 climber box heights
+  per frame for true vs false short contacts).
+- **Short-contact rule (one hold per limb):** contacts between `short_contacts.min_duration_s` and
+  `min_duration_s` are kept unless they overlap a long contact of the same limb on another hold
+  (`holdon.models.rules.gate_events`, `configs/track1.yaml` → `short_contacts`, LOPO-tuned with
+  `tune_track1.py --short-contacts`). All 10 folds pick the same setting: long contacts ≥ 2.5 s, short ones
+  ≥ 1.0 s, hands and feet.
+
+| Track 1 fingertip/toe | F1 @>0 / ≥0.3 / ≥0.5 | hands F1 @>0 | false / correct hand contacts | recall < 2 s |
+| --- | --- | --- | --- | --- |
+| The Way Up, plain rule (reported Track 1) | 0.864 / 0.844 / 0.790 | 0.828 | 91 / 401 of 481 | 0.41 |
+| The Way Up, + short-contact rule | **0.882** / **0.847** / 0.785 | **0.849** | 103 / **427** of 481 | **0.72** |
+| The Way Up, short contacts without one hold per limb | 0.868 / 0.836 / 0.779 | 0.833 | 140 / 437 of 481 | 0.74 |
+| The Way Up, + one hold per limb + still | 0.878 / 0.848 / 0.790 | 0.840 | 96 / 415 of 481 | 0.66 |
+| Kilter, plain rule | 0.883 / 0.871 / 0.860 | 0.900 | 7 / 102 of 115 | 0.32 |
+| Kilter, + short-contact rule (tuned on The Way Up) | **0.900** / **0.885** / 0.856 | **0.932** | 12 / **111** of 115 | **0.73** |
+
+The rule finds 26 more correct hand contacts on The Way Up for 12 more false ones, and transfers to Kilter
+unchanged. The overlap condition is what makes it work (without it: 37 more false hand contacts). At
+tIoU ≥ 0.5 F1 stays flat: the recovered short contacts have less precise boundaries. With wrist/ankle
+keypoints the gain is smaller (F1 0.752 → 0.757, hands 0.847 → 0.872). Tables:
+[The Way Up](../results/tables/track1_rtmw-x-384_2026-11-18_fingertip_toe_short.md),
+[wrist/ankle](../results/tables/track1_rtmw-x-384_2026-11-18_wrist_ankle_short.md),
+[Kilter](../results/tables/track1_rtmw-x-384-kilter_2026-12-04_fingertip_toe_short.md).
+The reported Track 1 stays the plain rule so the three-track comparison is unchanged; the same rule could be
+applied to Track 3's events.
 
 ## Kilter — cross-dataset test
 

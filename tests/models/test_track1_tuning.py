@@ -53,3 +53,24 @@ def test_median_climber_height_skips_missing_frames_and_videos():
     b = np.array([[0, 50, 10, 450]], dtype=np.float32)                                   # 400
     empty = np.full((3, 4), np.nan, dtype=np.float32)
     assert median_climber_height([a, b, empty]) == 300.0
+
+
+def test_lopo_sweep_tunes_the_other_keys_per_fixed_value():
+    from holdon.models.track1_tuning import lopo_sweep
+
+    videos = {"p1_green": "p1", "p3_green": "p3", "p4_green": "p4"}
+    gt = {v: [ev(0, 9, vid=v)] for v in videos}
+    calls = []
+
+    def predict(vid, cfg):  # only (d=short, s=right) finds the contact
+        calls.append((vid, cfg["d"], cfg["s"]))
+        ok = cfg["d"] == "short" and cfg["s"] == "right"
+        return [ev(0, 9, vid=vid)] if ok else [ev(50, 59, vid=vid)]
+
+    out = lopo_sweep(videos, predict, gt, {"d": None, "s": None}, {"d": ["x"], "s": ["wrong", "right"]}, "d",
+                     ["short", "long"], participant_of, [0.5], "mean_f1")
+    assert set(out) == {"short", "long"}
+    assert all(c == {"s": "right"} for c in out["short"].chosen.values())
+    assert out["short"].test_predictions["p1_green"][0].start_frame == 0
+    assert out["long"].test_predictions["p1_green"][0].start_frame == 50
+    assert len(calls) == len(set(calls))  # every (video, config) predicted once

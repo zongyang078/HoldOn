@@ -25,9 +25,15 @@ Dataset quirks (`p2a` / `p2b` are one climber, an unparseable label row, a missi
   Every LOPO fold picks 0.20 m ([depth anchoring](../results/tables/track3_depth_anchor.md)).
 - **Track 3 feet:** on Kilter foot F1 is 0.839 (hands 0.924) and occluded foot frames are recalled at 0.745:
   the cause is not analysed yet.
-- **Track 2 on occluded Kilter feet:** frame recall 0.521 (Track 1: 0.844), although Track 2 has the best
-  Kilter F1 overall ([track comparison](../results/tables/track_comparison.md)). Not yet analysed by the
-  learning line.
+- **Track 2 starts occluded Kilter foot contacts late.** Occluded foot frames are recalled at 0.521 by
+  Track 2 v1 (Track 1: 0.844), although every one of these contacts is found. Only 15 Kilter foot contacts
+  have occluded frames (831 frames); 12 are on the first foot holds of the route, and 10 are hidden from
+  the moment the foot lands. All missed frames lie *before* the predicted start: Track 2 begins the contact
+  when the foot becomes visible (for example `k07_c2_r3`: hidden frames 27–96, predicted start 95). The Way
+  Up gives it few such examples to learn from (990 occluded of 57,466 foot contact frames), so a low-confidence
+  foot keypoint reads as "no contact". With the SVM the 3D cues recover part of it (v2: 0.721); v3 decodes
+  with a higher score threshold and starts these contacts even later (0.461)
+  ([Track 2 report](final_report_learning_line.md) §5). The cost is in tIoU, not in found contacts.
 
 ## Cameras and geometry
 

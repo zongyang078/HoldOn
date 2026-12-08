@@ -16,6 +16,8 @@ P / R / **F1**:
 | 1 — 2D rule, RTMW wrist/ankle | 0.757 / 0.755 / **0.752** | 0.737 / 0.734 / **0.731** | 0.654 / 0.649 / **0.648** | [track1 wrist_ankle](../results/tables/track1_rtmw-x-384_2026-11-18_wrist_ankle.md) |
 | 1 — 2D rule, ViTPose++-H wrist/ankle (paper setting) | 0.799 / 0.796 / **0.795** | 0.774 / 0.771 / **0.770** | 0.711 / 0.706 / **0.706** | [track1 vitpose](../results/tables/track1_vitpose-plus-huge_2026-11-18_wrist_ankle.md) |
 | 2 v1 — SVM on 2D overlap + stillness | 0.947 / 0.887 / **0.915** | 0.928 / 0.869 / **0.896** | 0.883 / 0.828 / **0.853** | [track2 v1](../results/tables/track2_rtmw-x-384_2026-11-18_v1.md) |
+| 2 v2 — SVM on 2D + 3D cues | 0.948 / 0.878 / **0.910** | 0.925 / 0.857 / **0.888** | 0.882 / 0.816 / **0.846** | [track2 v2](../results/tables/track2_rtmw-x-384_2026-11-18_v2.md) |
+| 2 v3 — boosted trees on 2D + 3D cues | 0.957 / 0.882 / **0.917** | 0.941 / 0.867 / **0.901** | 0.904 / 0.833 / **0.866** | [track2 v3](../results/tables/track2_rtmw-x-384_2026-11-18_v3.md) |
 | 3 — 3D distance rule (WHAM, depth-anchored) | 0.850 / 0.821 / **0.831** | 0.826 / 0.797 / **0.807** | 0.747 / 0.719 / **0.729** | [track3 rule](../results/tables/track3_wham3d_2026-12-03_rule.md), [errors](../results/tables/track3_wham3d_2026-12-03_rule_errors.md) |
 
 Hands / feet F1 at tIoU > 0:
@@ -26,6 +28,8 @@ Hands / feet F1 at tIoU > 0:
 | 1 wrist/ankle | 0.847 | 0.652 |
 | 1 ViTPose wrist/ankle | 0.872 | 0.715 |
 | 2 v1 | 0.899 | 0.931 |
+| 2 v2 | 0.889 | 0.933 |
+| 2 v3 | 0.898 | 0.938 |
 | 3 | 0.799 | 0.866 |
 
 All three tracks side by side on both datasets, from one script: [track comparison](../results/tables/track_comparison.md)
@@ -33,6 +37,18 @@ All three tracks side by side on both datasets, from one script: [track comparis
 
 Main findings so far:
 
+- **Track 2 with 3D cues (Phase 3, [learning-line report](final_report_learning_line.md)):** adding Track 3's
+  distances to the SVM (v2) does not help (F1 0.910 vs 0.915). Gradient-boosted trees on the same features
+  (v3) score higher than v1 on the training participants' inner folds in all 10 folds (mean 0.903 vs 0.889)
+  and reach F1 0.917 / 0.901 / 0.866 held out; hand false contacts on a wrong hold drop from 34 to 23. The
+  same trees without 3D are almost as good (0.917 / 0.899 / 0.863, 24 wrong-hold hand FPs): most of the gain
+  comes from the model, the 3D cues add a little in every inner fold and help occluded feet (0.670 → 0.732).
+- **Ablation:** 2D overlap carries Track 2 (−0.066 F1 without it); temporal context sharpens boundaries
+  (−0.016 at tIoU ≥ 0.5); 3D distance alone reaches 0.835, the level of the Track 3 rule
+  ([ablation](../results/tables/track2_ablation.md), [v3 ablation](../results/tables/track2_v3_ablation.md)).
+- **Grouped analysis of all tracks** (hands / feet, occlusion, route, experience, error kinds):
+  [grouped analysis](../results/tables/grouped_analysis.md); Track 2 failure cases:
+  [failures](../results/tables/track2_v1_failures.md), `results/figures/track2_v1_failure_gallery.png`.
 - **Fewer false hand contacts (the research question):** Track 2 v1 cuts false hand contacts at tIoU > 0
   from 91 (Track 1 fingertips) to 38 while finding more correct ones (422 vs 401 of 481).
 - **Toes fix the feet in Track 1:** foot F1 0.652 (ankle) → 0.908 (toes); for hands the wrist is better.
@@ -69,6 +85,8 @@ P / R / **F1**, macro over the 14 climbs:
 | 1 — ViTPose++-H wrist/ankle (paper setting) | 0.935 / 0.831 / **0.877** | 0.935 / 0.831 / **0.877** | 0.919 / 0.816 / **0.862** | [track1 kilter vitpose](../results/tables/track1_vitpose-plus-huge-kilter_2026-12-04_wrist_ankle.md) |
 | 1 — fingertip/toe on **detected** hold boxes | 0.875 / 0.645 / **0.740** | 0.856 / 0.629 / **0.723** | 0.833 / 0.607 / **0.700** | same table |
 | 2 v1 — SVM on 2D cues | 0.970 / 0.870 / **0.915** | 0.970 / 0.870 / **0.915** | 0.934 / 0.839 / **0.882** | [track comparison](../results/tables/track_comparison.md) |
+| 2 v2 — SVM on 2D + 3D cues | 0.955 / 0.881 / **0.914** | 0.955 / 0.881 / **0.914** | 0.934 / 0.863 / **0.895** | [track2 kilter](../results/tables/track2_kilter.md) |
+| 2 v3 — boosted trees on 2D + 3D cues | 0.978 / 0.874 / **0.920** | 0.978 / 0.874 / **0.920** | 0.951 / 0.849 / **0.895** | [track2 kilter](../results/tables/track2_kilter.md) |
 | 3 — 3D distance rule | 0.908 / 0.853 / **0.877** | 0.901 / 0.846 / **0.869** | 0.868 / 0.817 / **0.839** | [track3 kilter](../results/tables/track3_wham3d-kilter-f1065_2026-12-05_rule.md), [errors](../results/tables/track3_wham3d-kilter-f1065_2026-12-05_rule_errors.md) |
 
 Hands / feet F1 at tIoU > 0 (The Way Up in brackets):
@@ -80,6 +98,8 @@ Hands / feet F1 at tIoU > 0 (The Way Up in brackets):
 | ViTPose wrist/ankle | 0.931 (0.872) | 0.828 (0.715) |
 | fingertip/toe, detected holds | 0.863 | 0.540 |
 | Track 2 v1 | 0.958 (0.899) | 0.874 (0.931) |
+| Track 2 v2 | 0.963 (0.889) | 0.864 (0.933) |
+| Track 2 v3 | 0.963 (0.898) | 0.880 (0.938) |
 | Track 3 rule | 0.924 (0.799) | 0.839 (0.866) |
 
 Findings:
@@ -98,8 +118,10 @@ Findings:
   19 of its 29 false positives at tIoU ≥ 0.5 pick a neighbouring hold, none fires on an empty limb.
 - **Track 2 v1 transfers best** (first Kilter run, through `holdon.pipeline`: SVM trained on all 22 The Way Up
   videos, decoding tuned there, Kilter RTMW pose): F1 0.915 / 0.915 / 0.882, hands 0.958 with 1 false hand
-  contact (Track 1: 7, Track 3: 5). Its weak spot is occluded feet (frame recall 0.521 vs 0.844 for Track 1).
-  Not yet reviewed by the learning line.
+  contact (Track 1: 7, Track 3: 5). Its weak spot is occluded feet (frame recall 0.521 vs 0.844 for Track 1):
+  every such contact is found, but it starts late, when the foot becomes visible
+  ([known issues](known_issues.md)). v2 and v3 transfer as well (F1 0.914 and 0.920 at tIoU > 0, 0.895 at
+  tIoU ≥ 0.5 for both, hands 0.963).
 - **Track 3 focal length:** the clips were filmed at 0.8× zoom (1065 px). A first run with the 1× camera's
   1450 px gave F1 0.871 / 0.864 / 0.844, within ±0.006, so the result does not hinge on the exact value.
 - **Without manual hold boxes:** with the HSV-detected boxes hands stay close (F1 0.863 vs 0.900) while

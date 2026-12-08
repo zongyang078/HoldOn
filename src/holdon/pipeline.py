@@ -173,12 +173,13 @@ class Pipeline:
             folder = Path(self.paths["interim"]["pose2d"]) / self._version(source.dataset, "pose2d")
             d.pose = load_pose2d(pose2d_path(folder, source.video_id))
             _check_frames(source.video_id, "pose file", d.pose.num_frames, d.num_frames)
-        if track == 2 and d.table is None:
-            d.table = build_video_table(d.pose, d.holds, d.labeled, self.track_config(2))
-        if track == 3 and d.dist is None:
+        needs_dist = track == 3 or (track == 2 and self.track_config(2)["features"].get("distance3d"))
+        if needs_dist and d.dist is None:
             folder = Path(self.paths["processed"]["distance3d"]) / self._version(source.dataset, "distance3d")
             d.dist = load_distance3d(folder / f"{source.video_id}.npz")
             _check_frames(source.video_id, "distance file", d.dist.num_frames, d.num_frames)
+        if track == 2 and d.table is None:
+            d.table = build_video_table(d.pose, d.holds, d.labeled, self.track_config(2), d.dist)
         return d
 
     # ------------------------------------------------------------------ fitting

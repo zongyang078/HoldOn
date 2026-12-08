@@ -81,3 +81,19 @@ def test_wayup_sources_and_nearest_3d(tmp_path):
     d = _data(_source("p1_green", "p1"), 0.04).dist
     assert nearest_3d(d, 10) == {"left_hand": "3D: 4 cm to hold 0", "right_hand": "3D: 100 cm to hold 0",
                                  "left_foot": "3D: 100 cm to hold 0", "right_foot": "3D: 100 cm to hold 0"}
+
+
+def test_track2_reads_the_distance_file_when_3d_features_are_on(track2_cfg):
+    from tests.conftest import make_climb
+
+    pose, holds, labeled = make_climb("p1_green", num_frames=100)
+    for use_3d in (False, True):
+        pipe = _Synthetic()
+        pipe._track_cfg[2] = {**track2_cfg, "features": {**track2_cfg["features"], "distance3d": use_3d}}
+        d = pipe._data["p1_green"]
+        d.pose, d.holds, d.labeled = pose, holds, labeled
+        d.dist = Distance3D("p1_green", "3d", ("1", "0"), np.ones((100, 4, 2), np.float32))
+        table = pipe.load(pipe.wayup[0], 2).table
+        assert ("d3" in table.names) is use_3d
+        if use_3d:
+            assert (table.X[:, table.names.index("d3")] == 1).all()

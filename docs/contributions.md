@@ -9,7 +9,7 @@ summarizes it per phase.
 | Yen-Wei Lin | Learning line | Evaluation module, Track 2 classifier, ablation, grouped analysis, failure gallery |
 | Jinghong Yang | 3D line | Track 3 (WHAM, wall homography, 3D distances), system integration, demo video |
 
-## Phase 3 (final implementation and evaluation, in progress)
+## Phase 3 (final implementation and evaluation)
 
 - **Zongyang Li:** Kilter recording (15 climbs, 6 climbers, 6 routes) and processing (HDR→SDR, constant
   frame rate, manifest); two-plane board and hold annotation tool; contact labeling tool; 222 contact labels
@@ -23,7 +23,7 @@ summarizes it per phase.
   `scripts/run_ablation.py`); grouped analysis of all tracks (`scripts/grouped_analysis.py`); error kinds,
   failure gallery and the 3D check of wrong-hold errors (`holdon.evaluation.failures`,
   `scripts/make_failure_gallery.py`); analysis of Track 2 on occluded Kilter feet; evaluation unit tests;
-  learning-line report sections (`docs/final_report_learning_line.md`).
+  learning-line sections of the final report (`docs/final_report.md`).
 - **Jinghong Yang:** WHAM depth anchoring to the wall; WHAM on all 22 videos (Colab notebook); official
   distance files `wham3d_2026-12-03`; Track 3 LOPO-tuned contact rule with error breakdown; two-plane
   distances and board pose for Kilter; Kilter focal length check (camera distance) and WHAM on the 14 climbs
@@ -48,9 +48,6 @@ summarizes it per phase.
   WHAM's own tracker); wall pose with one shared focal length and the bolt-hole order fix; 3D limb-to-hold
   distance module and the first distance files (`p3_orange`, `p8_orange`) with the depth-bias diagnosis; WHAM
   Colab set-up.
-
-Phase 2 results and report material: [phase2_results.md](phase2_results.md),
-report: [phase2_report.md](phase2_report.md).
 
 ## Phase 1 (proposal)
 

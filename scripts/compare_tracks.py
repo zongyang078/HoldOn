@@ -51,7 +51,8 @@ def main() -> None:
     lines = ["# Three-track comparison", "",
              "Made by `scripts/compare_tracks.py` (`holdon.pipeline`). Macro average over the videos; matching "
              "and metrics as in docs/interfaces.md §5 (wall pushes `w` are never predicted and count as FN). "
-             "Configs: `configs/pipeline.yaml`."]
+             "Configs: `configs/pipeline.yaml`.", "",
+             "Recall ceilings: the 2 s minimum duration of Tracks 1 and 3 leaves out 137 of the 939 The Way Up contacts (34 of 222 on Kilter); Track 2's 1 s leaves out 40 of 939 (15 of 222); wall pushes are never predicted (docs/final_report.md §3)."]
     for dataset in args.datasets:
         sources = pipe.sources(dataset)
         labeled = pipe.labeled(sources)

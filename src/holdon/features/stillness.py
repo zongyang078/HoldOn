@@ -1,4 +1,4 @@
-"""Limb stillness from keypoint velocity (optical flow is planned for Phase 3).
+"""Limb stillness from keypoint velocity.
 
 Speeds are in pixels per frame divided by the climber's box height, so a climber high on the wall
 (smaller in the image) and one near the ground are on the same scale.

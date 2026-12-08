@@ -51,13 +51,13 @@ Each person owns one line end to end and commits from their own GitHub account.
 | 3 Refinement | final 3D distances; Track 3 on Kilter; timeline / overlay visualizations | fingertip variant; Kilter labels; Kilter hold detection; cross-dataset test | Track 2 with 3D features; ablation; grouped analysis | first half of Phase 3 |
 | 4 Delivery | integration; demo video | dataset description + Drive link; data unit tests | final tables; failure gallery; evaluation unit tests | **Dec 8** |
 
-**Status 2026-12-07** (learning line; other lines as of 2026-12-04). Numbers: [results.md](results.md); open problems: [known_issues.md](known_issues.md).
+**Final status 2026-12-08** (all lines delivered). Write-up and numbers: [final_report.md](final_report.md); open problems: [known_issues.md](known_issues.md).
 
 | Line | Done | Open |
 | --- | --- | --- |
 | B: 2D line | Phase 2 (pose export, Track 1 + fingertip/toe, ViTPose comparison); Kilter recorded, converted, annotated and labelled (14 clips, 222 contacts); `kilter.zip` on the Drive; Kilter 2D pose (RTMW + ViTPose, `*-kilter_2026-12-04`); Track 1 cross-dataset test (F1 0.883, no retuning); Kilter hold detection (HSV, held-out P 0.95 / R 0.76) and Track 1 on detected boxes; minimum-duration study and Track 1 short-contact rule (recall of contacts < 2 s 0.41 → 0.72) | — |
-| C: Learning line | Phase 2 (evaluation module, Track 2 v1); Track 2 with 3D features (v2, SVM) and v3 (boosted trees, final Track 2, chosen on inner folds); ablation of v2 and v3; grouped analysis of all tracks; failure gallery and 3D check of wrong-hold errors; Kilter occluded-feet analysis; evaluation unit tests; learning-line report sections (`docs/final_report_learning_line.md`) | merge the learning-line sections into the final report; decide whether `configs/pipeline.yaml` (track comparison, demo) moves to v3 |
-| A: 3D line | depth anchoring; WHAM on all 22 videos; distance files `wham3d_2026-12-03`; Track 3 LOPO rule; Track 3 on Kilter (focal 1065 px, `wham3d-kilter-f1065_2026-12-05`, F1 0.877); integration (`holdon.pipeline`, `scripts/detect_contacts.py`, `scripts/compare_tracks.py`); multi-track timeline and overlay (`holdon.visualization.demo`, `scripts/make_demo.py`); demo video (`scripts/assemble_demo.py`, 95 s, H.264, `deliverables/demo/HoldOn_Demo.mp4`, course use only); 3D-line report sections drafted (`docs/final_report_3d_line.md`) | merge the 3D-line sections into the final report |
+| C: Learning line | Phase 2 (evaluation module, Track 2 v1); Track 2 with 3D features (v2, SVM) and v3 (boosted trees, final Track 2, chosen on inner folds); ablation of v2 and v3; grouped analysis of all tracks; failure gallery and 3D check of wrong-hold errors; Kilter occluded-feet analysis; evaluation unit tests; learning-line report sections (`docs/final_report.md`) | — (sections merged into `final_report.md`; the comparison table and demo keep v1, v3 is reported alongside) |
+| A: 3D line | depth anchoring; WHAM on all 22 videos; distance files `wham3d_2026-12-03`; Track 3 LOPO rule; Track 3 on Kilter (focal 1065 px, `wham3d-kilter-f1065_2026-12-05`, F1 0.877); integration (`holdon.pipeline`, `scripts/detect_contacts.py`, `scripts/compare_tracks.py`); multi-track timeline and overlay (`holdon.visualization.demo`, `scripts/make_demo.py`); demo video (`scripts/assemble_demo.py`, 95 s, H.264, `deliverables/demo/HoldOn_Demo.mp4`, course use only); 3D-line report sections drafted (`docs/final_report.md`) | — (sections merged into `final_report.md`) |
 
 ## 4. Course requirements (Phase 3, due Dec 8)
 
@@ -80,7 +80,7 @@ Each person owns one line end to end and commits from their own GitHub account.
 - Tests: `pytest`, CPU, seconds, tiny synthetic data; never the real dataset or a GPU.
 - WHAM and the 2D pose models run in their own environments and write files; the package only reads them.
 - Prefer OpenCV-compatible implementations (course requirement). Ask the team before adding a heavy dependency.
-- New results go into [results.md](results.md), new problems into [known_issues.md](known_issues.md), not the README.
+- Results and analysis go into [final_report.md](final_report.md), new problems into [known_issues.md](known_issues.md), not the README.
 
 ## 6. Data
 

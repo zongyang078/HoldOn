@@ -55,8 +55,3 @@ tuning:                      # chosen per outer fold on the out-of-fold scores o
     threshold: [-0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0]   # log-odds; widened: 0.75 (old edge) chosen in 9 of 10 folds
     min_duration_s: [0.5, 1.0, 1.6, 2.0, 2.5]
     merge_gap_frames: [2, 10, 25, 40, 60, 80, 120, 200]   # widened twice: 40, then 80 (old edges) chosen in 10 of 10 folds
-
-train:                       # GRU / 1D-CNN (Phase 3)
-  epochs: 30
-  batch_size: 64
-  lr: 1.0e-3

@@ -2,6 +2,8 @@
 
 Each row fixes `min_duration_s` and LOPO-tunes the track's other grid keys as usual (held-out predictions of all 22 The Way Up videos, macro average). *False hand contacts*: hand predictions that match no labelled contact at tIoU > 0, pooled. *Recall by duration*: share of labelled contacts (wall pushes excluded) of that length matched at tIoU > 0. Script: `scripts/min_duration_study.py`.
 
+The 2 s minimum duration chosen for Tracks 1 and 3 leaves out 137 of the 939 labelled contacts (23 of them wall pushes, never predicted anyway; 114 of the 908 hold contacts); the recall-by-duration tables below exclude wall pushes.
+
 ## A. Track 1 (fingertip_toe): fixed minimum duration
 
 | min duration | P / R / F1 @>0 | P / R / F1 @≥0.3 | P / R / F1 @≥0.5 | hands F1 @>0 | false hand contacts | correct hand contacts | recall of contacts < 2 s |

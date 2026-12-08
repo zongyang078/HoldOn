@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 import numpy as np
 
 from holdon.data.wayup import participant_of
@@ -52,3 +54,22 @@ def test_lopo_train_predict_end_to_end(track2_cfg):
         hits = [e for e in events if e.limb == "left_hand" and e.hold_id == "0"]
         assert hits and hits[0].start_frame <= 12 and hits[0].end_frame >= 37
         assert len(result.test_scores[vid]) == len(tables[vid])
+
+
+def test_gradient_boosted_trees_and_unknown_model(track2_cfg):
+    from holdon.training.train import fit_classifier
+
+    videos = {"p1_green": "p1", "p2a_green": "p2a", "p2b_green": "p2b", "p3_green": "p3"}
+    cfg = {**track2_cfg, "model": "hgb",
+           "hgb": {"max_iter": 30, "max_leaf_nodes": 7, "min_samples_leaf": 5, "max_train_rows": 2000}}
+    tables, gt = {}, {}
+    for i, vid in enumerate(videos):
+        pose, holds, labeled = make_climb(vid, seed=i)
+        tables[vid], gt[vid] = build_video_table(pose, holds, labeled, cfg), labeled
+    result = lopo_train_predict(tables, gt, {v: 60 for v in videos}, videos, participant_of, cfg, [0.0, 0.5], 25.0)
+    for events in result.test_predictions.values():
+        hits = [e for e in events if e.limb == "left_hand" and e.hold_id == "0"]
+        assert hits and hits[0].start_frame <= 12 and hits[0].end_frame >= 37
+    table = tables["p1_green"]
+    with pytest.raises(NotImplementedError):
+        fit_classifier(table.X, table.label, {**cfg, "model": "gru"}, 0)

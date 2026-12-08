@@ -266,6 +266,15 @@ among its `candidates.max_per_limb` (3) nearest holds. Features are computed on 
 22 videos), so no table is stored yet; the candidate coverage of the ground truth is written to
 `results/track2/<run>/candidates.md`.
 
+Phase 3 (`configs/track2_v2.yaml`, `configs/track2_v3.yaml`): the `distance3d` group adds, per candidate,
+Track 3's limb-to-hold distance in metres (`d3`), the hold's rank among all holds by that distance
+(`d3_rank`), its gap to the 3D-nearest hold (`d3_gap`), `d3_touch` (distance 0), `d3_known` and, with
+`context`, rolling mean / min of `d3`. Rows are still the 2D candidates, so 3D cues change the columns,
+never the rows. `build_video_table(..., dist)` takes the video's distance file; `holdon.pipeline` and
+`run_track2` load it from `versions.distance3d` (`distance3d_kilter` for Kilter) when the group is on.
+`model` selects the per-row classifier: `svm` (v1, v2) or `hgb` (v3, gradient-boosted trees,
+`holdon.models.boosting`); both feed the same decoding and tuning.
+
 ## 8. Versioned outputs — FIXED
 
 Every derived dataset (pose, WHAM, distances, features, checkpoints) lives in a new folder

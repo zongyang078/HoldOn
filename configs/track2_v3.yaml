@@ -1,0 +1,62 @@
+# Track 2 v3 (owner: learning line): the v2 features (2D + 3D) with gradient-boosted trees instead of the SVM.
+# Same candidates, protocol and decoding grids as v1 / v2; only model, hgb and run_name differ.
+
+pose_version: null           # null = paths.yaml versions.pose2d
+distance3d_version: null     # null = paths.yaml versions.distance3d
+run_name: v3
+seed: 0
+
+features:                    # toggles for the ablation (holdon.features.build)
+  overlap2d: true            # keypoint-to-box distances, inside flags, rank, holds nearby, confidences
+  stillness: true            # keypoint speed (box heights per frame)
+  context: true              # rolling mean / min of the enabled distances and speeds over context_frames
+  distance3d: true           # Track 3 limb-to-hold distances in metres (versions.distance3d)
+
+keypoints:                   # holdon.models.rules.LIMB_KEYPOINTS sets
+  tips: fingertip_toe        # 5 fingertips per hand; big toe, small toe, heel per foot
+  joint: wrist_ankle
+
+min_score:                   # keypoint confidence below which a frame counts as missing (per pose model)
+  rtmw: 1.5
+  vitpose: 0.3
+smoothing:                   # holdon.preprocessing.smoothing.smooth_track
+  method: median
+  window: 5
+  max_gap: 5
+
+candidates:                  # rows of the feature table: per frame and limb only these holds
+  radius_px: 80              # hold box within this distance of the fingertip/toe or wrist/ankle
+  max_per_limb: 3            # and among the 3 nearest holds of the frame
+context_frames: [2, 6, 12]   # half-widths of the rolling windows (±2 / ±6 / ±12 frames)
+
+model: hgb                   # svm (v1, v2) | hgb (v3: holdon.models.boosting)
+svm:                         # holdon.models.svm
+  nystroem_components: 300
+  gamma: null                # null = 1 / n_features (scikit-learn default on standardized features)
+  C: 1.0
+  max_iter: 5000
+  max_train_rows: 60000      # stratified subsample when a training set is larger
+hgb:                         # holdon.models.boosting (HistGradientBoostingClassifier)
+  max_iter: 300
+  learning_rate: 0.1
+  max_leaf_nodes: 31
+  min_samples_leaf: 40
+  l2_regularization: 1.0
+  max_train_rows: 200000     # stratified subsample when a training set is larger
+
+inner_folds: 3               # participant groups inside the training participants (out-of-fold scores)
+decoding:                    # defaults; holdon.models.decoding (best hold per limb and frame, then events)
+  threshold: 0.0             # decision value (HGB: log-odds)
+  min_duration_s: 0.5
+  merge_gap_frames: 2
+tuning:                      # chosen per outer fold on the out-of-fold scores of its training participants
+  objective: mean_f1
+  grid:
+    threshold: [-0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0]   # log-odds; widened: 0.75 (old edge) chosen in 9 of 10 folds
+    min_duration_s: [0.5, 1.0, 1.6, 2.0, 2.5]
+    merge_gap_frames: [2, 10, 25, 40, 60, 80, 120, 200]   # widened twice: 40, then 80 (old edges) chosen in 10 of 10 folds
+
+train:                       # GRU / 1D-CNN (Phase 3)
+  epochs: 30
+  batch_size: 64
+  lr: 1.0e-3

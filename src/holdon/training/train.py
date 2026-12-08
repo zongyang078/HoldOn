@@ -21,6 +21,7 @@ from holdon.data.splits import lopo_folds
 from holdon.evaluation.metrics import GroundTruth
 from holdon.events import ContactEvent
 from holdon.features.build import FeatureTable, concat
+from holdon.models.boosting import fit_hgb
 from holdon.models.svm import decision_scores, fit_svm
 from holdon.training.tune import best_holds, decode_all, tune_decoding
 
@@ -36,14 +37,25 @@ def participant_groups(participants: Sequence[int], n_groups: int) -> list[list[
     return [ordered[i::n] for i in range(n)]
 
 
+CLASSIFIERS = {"svm": fit_svm, "hgb": fit_hgb}  # cfg["model"] -> fit function; its settings are cfg[model]
+
+
+def fit_classifier(X: np.ndarray, y: np.ndarray, cfg: Mapping[str, Any], seed: int) -> Any:
+    """Fit the per-row classifier named by ``cfg["model"]`` (default ``svm``) with ``cfg[<model>]``."""
+    name = cfg.get("model", "svm")
+    if name not in CLASSIFIERS:
+        raise NotImplementedError(f"model {name!r}: choose one of {sorted(CLASSIFIERS)}")
+    return CLASSIFIERS[name](X, y, cfg[name], seed)
+
+
 def out_of_fold_scores(
-    table: FeatureTable, participant_of_row: np.ndarray, n_groups: int, svm_cfg: Mapping[str, Any], seed: int,
+    table: FeatureTable, participant_of_row: np.ndarray, n_groups: int, cfg: Mapping[str, Any], seed: int,
 ) -> np.ndarray:
     """(N,) classifier scores where each row is scored by a model trained without its participant group."""
     scores = np.full(len(table), np.nan)
     for g, group in enumerate(participant_groups(participant_of_row.tolist(), n_groups)):
         held = np.isin(participant_of_row, group)
-        model = fit_svm(table.X[~held], table.label[~held], svm_cfg, seed + g)
+        model = fit_classifier(table.X[~held], table.label[~held], cfg, seed + g)
         scores[held] = decision_scores(model, table.X[held])
     return scores
 
@@ -106,9 +118,12 @@ def lopo_train_predict(
 
 @dataclass
 class Track2Model:
-    """A fitted Track 2 model: the SVM and the decoding parameters tuned on its training participants."""
+    """A fitted Track 2 model: the classifier and the decoding parameters tuned on its training participants.
 
-    svm: Pipeline
+    ``svm`` holds the classifier of ``cfg["model"]`` (the SVM pipeline, or gradient-boosted trees).
+    """
+
+    svm: Pipeline | Any
     params: dict[str, Any]
     inner_objective: float
     train_rows: int
@@ -131,11 +146,11 @@ def fit_track2(
     seed = int(cfg.get("seed", 0))
     train = concat(list(tables.values()))
     row_participant = np.array([participant_of_video[v] for v in train.video])
-    oof = out_of_fold_scores(train, row_participant, int(cfg["inner_folds"]), cfg["svm"], seed)
+    oof = out_of_fold_scores(train, row_participant, int(cfg["inner_folds"]), cfg, seed)
     best = best_holds(train, oof, {v: num_frames[v] for v in tables})
     params, value = tune_decoding(best, gt_by_video, cfg["decoding"], cfg["tuning"]["grid"], thresholds,
                                   cfg["tuning"]["objective"], fps)
-    return Track2Model(fit_svm(train.X, train.label, cfg["svm"], seed), params, value, len(train))
+    return Track2Model(fit_classifier(train.X, train.label, cfg, seed), params, value, len(train))
 
 
 def predict_track2(

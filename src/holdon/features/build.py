@@ -13,7 +13,10 @@ Feature groups (switched by ``features`` in ``configs/track2.yaml``):
 - ``stillness``: speed of the fingertip/toe centre and of the wrist/ankle (box heights per frame);
 - ``context``: rolling mean and min over ``context_frames`` (±2 / ±6 / ±12) of the enabled distance and
   speed features;
-- ``distance3d``: not available yet (needs ``versions.distance3d``).
+- ``distance3d``: Track 3's limb-to-hold distance in metres (``docs/interfaces.md`` §6), the hold's rank
+  among all holds by that distance, its gap to the nearest hold in 3D, a ``touching`` flag (distance 0) and
+  a ``known`` flag; with ``context`` also the rolling mean and min of the distance. Needs the video's
+  distance file (``dist`` argument of ``build_video_table``).
 """
 
 from __future__ import annotations
@@ -24,7 +27,7 @@ from typing import Any, Mapping, Sequence
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 
-from holdon.data.external import Pose2D
+from holdon.data.external import Distance3D, Pose2D
 from holdon.data.wayup import WALL_HOLD_ID, Hold, LabeledEvent
 from holdon.events import LIMBS
 from holdon.features import overlap2d, stillness
@@ -108,13 +111,51 @@ def label_array(labeled: Sequence[LabeledEvent], limb: str, hold_ids: Sequence[s
     return out
 
 
+def distance3d_by_hold(dist: Distance3D, holds: Sequence[Hold], num_frames: int) -> np.ndarray:
+    """(T, 4, H) 3D distances in the order of ``holds`` (NaN for a hold the file does not list)."""
+    if dist.num_frames != num_frames:
+        raise ValueError(f"{dist.video_id}: distance file has {dist.num_frames} frames, pose {num_frames}")
+    index = {h: i for i, h in enumerate(dist.hold_ids)}
+    out = np.full((num_frames, len(LIMBS), len(holds)), np.nan, dtype=np.float64)
+    for j, h in enumerate(holds):
+        if h.hold_id in index:
+            out[:, :, j] = dist.dist[:, :, index[h.hold_id]]
+    return out
+
+
+def distance3d_columns(d3: np.ndarray, t_idx: np.ndarray, h_idx: np.ndarray, windows: Sequence[int]) -> dict[str, np.ndarray]:
+    """3D feature columns of one limb's candidate rows; ``d3`` is its (T, H) distance in metres."""
+    known = ~np.isnan(d3)
+    filled = np.where(known, d3, np.inf)
+    nearest = filled.min(axis=1)
+    rank = np.where(known, filled.argsort(axis=1).argsort(axis=1), np.nan)  # 0 = nearest hold in 3D
+    cols = {
+        "d3": d3[t_idx, h_idx],
+        "d3_rank": rank[t_idx, h_idx],
+        "d3_gap": np.where(np.isfinite(nearest)[:, None], d3 - nearest[:, None], np.nan)[t_idx, h_idx],
+        "d3_touch": (d3[t_idx, h_idx] == 0).astype(np.float64),
+        "d3_known": known[t_idx, h_idx].astype(np.float64),
+    }
+    for w in windows:
+        for how in ("mean", "min"):
+            cols[f"d3_{how}{w}"] = rolling(d3, w, how)[t_idx, h_idx]
+    return cols
+
+
 def build_video_table(
     pose: Pose2D, holds: Sequence[Hold], labeled: Sequence[LabeledEvent], cfg: Mapping[str, Any],
+    dist: Distance3D | None = None,
 ) -> FeatureTable:
-    """Feature table of one video. ``cfg`` is ``configs/track2.yaml``; ``labeled`` may be empty."""
+    """Feature table of one video. ``cfg`` is ``configs/track2.yaml``; ``labeled`` may be empty.
+
+    ``dist`` is the video's Track 3 distance file; required when ``features.distance3d`` is on.
+    """
     feats = cfg["features"]
+    d3_all = None
     if feats.get("distance3d"):
-        raise NotImplementedError("distance3d features need versions.distance3d; set features.distance3d: false")
+        if dist is None:
+            raise ValueError(f"{pose.video_id}: features.distance3d is on but no distance file was given")
+        d3_all = distance3d_by_hold(dist, holds, pose.num_frames)
     cand = cfg["candidates"]
     radius, k = float(cand["radius_px"]), int(cand["max_per_limb"])
     windows = [int(w) for w in cfg.get("context_frames", [])] if feats.get("context") else []
@@ -174,6 +215,8 @@ def build_video_table(
                 for w in windows:
                     for how in ("mean", "min"):
                         cols[f"{name}_{how}{w}"] = rolling(sp, w, how)[t_idx]
+        if d3_all is not None:
+            cols.update(distance3d_columns(d3_all[:, li, :], t_idx, h_idx, windows))
         if not cols:
             raise ValueError("All feature groups are disabled")
         rows.append(cols)

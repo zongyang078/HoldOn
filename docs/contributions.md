@@ -17,7 +17,13 @@ summarizes it per phase.
   export (RTMW + ViTPose on the 14 climbs); Track 1 cross-dataset test on Kilter (tuned on all of The Way Up,
   applied unchanged); HSV LED hold detection with a held-out evaluation and Track 1 on detected boxes; minimum-duration
   study (why LOPO picks 2 s, Tracks 1 and 3) and the short-contact rule for Track 1 (one hold per limb).
-- **Yen-Wei Lin:** —
+- **Yen-Wei Lin:** 3D distance features for Track 2 (`distance3d` group, read through `holdon.pipeline`);
+  Track 2 v2 (SVM on 2D + 3D cues) and v3 (gradient-boosted trees, `holdon.models.boosting`) with the
+  version choice made on inner-fold objectives only; ablation runner and table (`holdon.evaluation.ablation`,
+  `scripts/run_ablation.py`); grouped analysis of all tracks (`scripts/grouped_analysis.py`); error kinds,
+  failure gallery and the 3D check of wrong-hold errors (`holdon.evaluation.failures`,
+  `scripts/make_failure_gallery.py`); analysis of Track 2 on occluded Kilter feet; evaluation unit tests;
+  learning-line report sections (`docs/final_report_learning_line.md`).
 - **Jinghong Yang:** WHAM depth anchoring to the wall; WHAM on all 22 videos (Colab notebook); official
   distance files `wham3d_2026-12-03`; Track 3 LOPO-tuned contact rule with error breakdown; two-plane
   distances and board pose for Kilter; Kilter focal length check (camera distance) and WHAM on the 14 climbs

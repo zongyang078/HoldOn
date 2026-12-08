@@ -9,7 +9,7 @@ We ask how far temporal and 3D cues from monocular video reduce those false cont
 tracks under the same leave-one-participant-out splits and metrics:
 
 1. **Track 1 — classical 2D baseline:** a keypoint near a hold box for long enough is a contact (thresholds tuned with LOPO).
-2. **Track 2 — learned classifier:** 2D overlap, stillness and temporal-context features → SVM; 3D distance features next.
+2. **Track 2 — learned classifier:** 2D overlap, stillness, temporal-context and Track 3's 3D distance features → SVM (v1, v2) or gradient-boosted trees (v3).
 3. **Track 3 — 3D pipeline:** WHAM body + wall pose from the homography → 3D limb-to-hold distance → contact rule.
 
 Main dataset: The Way Up (22 videos, 939 labelled contacts). Generalization test and demo: our own Kilter
@@ -23,13 +23,15 @@ Macro F1 over the 22 The Way Up videos, held-out LOPO predictions:
 | --- | --- | --- | --- |
 | 1 — 2D rule (RTMW fingertip/toe) | 0.864 | 0.844 | 0.790 |
 | 2 v1 — SVM on 2D cues | 0.915 | 0.896 | 0.853 |
+| 2 v3 — boosted trees on 2D + 3D cues | 0.917 | 0.901 | 0.866 |
 | 3 — 3D distance rule | 0.831 | 0.807 | 0.729 |
 
 Track 2 cuts false hand contacts from 91 to 38; Track 3 recalls more occluded hand frames than Track 1.
 On our own Kilter recordings (14 climbs, nothing retuned) Track 1 reaches F1 0.883 / 0.871 / 0.860, and
 with hold boxes detected automatically from the LED colours hands stay at F1 0.863. Track 3 reaches
 0.877 / 0.869 / 0.839 there and recalls occluded hand frames at 0.980 (Track 1: 0.711); Track 2 v1
-transfers best (0.915 / 0.915 / 0.882).
+transfers best (0.915 / 0.915 / 0.882; v3 0.920 / 0.920 / 0.895).
+Track 2 ablation, grouped analysis of all tracks and failure gallery: [learning-line report](docs/final_report_learning_line.md).
 Breakdowns, findings and the Kilter cross-dataset test: [docs/results.md](docs/results.md); all tracks on both
 datasets in one table: [track_comparison.md](results/tables/track_comparison.md).
 
@@ -51,6 +53,7 @@ python3 scripts/install_data.py ~/Downloads/kilter.zip  # optional, Kilter test 
 # 4. Run the tracks (each writes metrics.md under results/<track>/<run>/)
 python3 scripts/tune_track1.py --keypoints fingertip_toe   # Track 1, needs pose files
 python3 scripts/run_track2.py                              # Track 2 v1, needs pose files (CPU, ~3 min)
+python3 scripts/run_track2.py --config configs/track2_v3.yaml  # Track 2 v3, pose + distance files (CPU, ~10 min)
 python3 scripts/run_track3.py                              # Track 3, needs distance files
 
 # 5. All tracks through one interface (holdon.pipeline)

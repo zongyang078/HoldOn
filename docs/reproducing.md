@@ -20,6 +20,13 @@ under `data/`. Outputs under `results/<track>/` are git-ignored; the tables quot
 | Track 1 demo video | `python3 scripts/make_overlay.py --video p8_orange --scale 0.75` (after the fingertip/toe run) | `results/videos/track1_*.mp4` |
 | Track 2 v1, SVM on 2D overlap + stillness (CPU, ~3 min) | `python3 scripts/run_track2.py` | `results/track2/rtmw-x-384_2026-11-18_v1/metrics.md` |
 | Track 2 figures | `python3 scripts/make_track2_figures.py` (after the Track 2 run) | `results/figures/track2_*` |
+| Track 2 v2, SVM + 3D distance features (CPU, ~3 min; needs distance files) | `python3 scripts/run_track2.py --config configs/track2_v2.yaml` | `results/track2/rtmw-x-384_2026-11-18_v2/metrics.md` |
+| Track 2 v3 (final Track 2), gradient-boosted trees on 2D + 3D cues (CPU, ~10 min) | `python3 scripts/run_track2.py --config configs/track2_v3.yaml` | `results/track2/rtmw-x-384_2026-11-18_v3/metrics.md` |
+| Track 2 ablation: remove 2D overlap, stillness, context, 3D one at a time (CPU, ~20 min) | `python3 scripts/run_ablation.py --config configs/track2_v2.yaml` | `results/tables/track2_ablation.md`, `results/track2/…_v2-no-*/` |
+| Ablation of Track 2 v3 (CPU, ~1 h) | `python3 scripts/run_ablation.py --config configs/track2_v3.yaml --out results/tables/track2_v3_ablation.md` | `results/tables/track2_v3_ablation.md` |
+| Track 2 v2 / v3 on Kilter | `python3 scripts/compare_tracks.py --tracks 2 --datasets kilter --pipeline <copy of configs/pipeline.yaml with track 2 → configs/track2_v3.yaml and its own out_dir>` | `results/tables/track2_kilter.md` (both runs pasted together) |
+| Grouped analysis of all tracks (hands/feet, occlusion, route, experience, error kinds) | `python3 scripts/grouped_analysis.py "Track 1=results/pipeline/wayup/track1_events.csv" …` (after `compare_tracks.py`; command in the table header) | `results/tables/grouped_analysis.md` |
+| Failure-case gallery (Track 2 v1 by default) | `python3 scripts/make_failure_gallery.py` | `results/tables/track2_v1_failures.md`, `results/figures/track2_v1_failure_gallery.png` |
 | Track 3 wall pose and focal length | `python3 scripts/wall_pose.py` | `results/tables/track3_wall_pose.md` |
 | WHAM (GPU, Colab) | [external/wham/README.md](../external/wham/README.md) | `data/interim/wham/<version>/` |
 | Track 3 distance files | `python3 scripts/make_distance3d.py --wham-dir data/interim/wham/<version>` | `data/processed/distance3d/wham3d_<date>/` |

@@ -9,8 +9,11 @@ participants only; the best config is applied to the held-out participant. Write
   untuned default config for reference,
 - ``chosen_params.csv``: the config picked in each fold.
 
+With ``--short-contacts`` the grid also tunes the short-contact rule (``tuning.short_contacts_grid``,
+``holdon.models.rules.gate_events``, one hold per limb) and the run folder ends in ``_short``.
+
 Usage:
-    python3 scripts/tune_track1.py [--config configs/track1.yaml] [--keypoints fingertip_toe]
+    python3 scripts/tune_track1.py [--config configs/track1.yaml] [--keypoints fingertip_toe] [--short-contacts]
 """
 
 from __future__ import annotations
@@ -26,7 +29,7 @@ from holdon.data.external import load_pose2d, pose2d_path
 from holdon.events import write_events
 from holdon.models.rules import track1_events
 from holdon.evaluation.metrics import FEET, HANDS, macro_metrics, video_counts
-from holdon.models.track1_tuning import expand_grid, lopo_tune
+from holdon.models.track1_tuning import expand_grid, lopo_tune, track1_predictor
 
 
 def main() -> None:
@@ -37,6 +40,8 @@ def main() -> None:
     parser.add_argument("--paths", default="configs/paths.yaml")
     parser.add_argument("--pose-version", help="override pose_version from the config")
     parser.add_argument("--keypoints", help="override keypoints (wrist_ankle | fingertip_toe)")
+    parser.add_argument("--short-contacts", action="store_true",
+                        help="also tune the short-contact rule (tuning.short_contacts_grid)")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     logging.getLogger("holdon.data.wayup").setLevel(logging.ERROR)  # known label quirks
@@ -48,7 +53,8 @@ def main() -> None:
     cfg["pose_version"] = args.pose_version or cfg.get("pose_version") or paths["versions"]["pose2d"]
     root = Path(paths["raw"]["wayup"])
     pose_dir = Path(paths["interim"]["pose2d"]) / cfg["pose_version"]
-    out_dir = Path(paths["results"]) / "track1" / f"{cfg['pose_version']}_{cfg['keypoints']}"
+    suffix = "_short" if args.short_contacts else ""
+    out_dir = Path(paths["results"]) / "track1" / f"{cfg['pose_version']}_{cfg['keypoints']}{suffix}"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     videos, poses, holds, gt = {}, {}, {}, {}
@@ -66,11 +72,13 @@ def main() -> None:
     model = poses[next(iter(poses))].model
     prefix = next(p for p in tuning["min_score_grid"] if model.startswith(p))
     grid[f"min_score.{prefix}"] = tuning["min_score_grid"][prefix]
+    if args.short_contacts:
+        grid.update(tuning["short_contacts_grid"])
+        cfg["short_contacts"]["exclusive"] = True
     configs = expand_grid(cfg, grid)
     logging.info("%d videos, %d configs per fold", len(videos), len(configs))
 
-    def predict(vid, c):
-        return track1_events(poses[vid], holds[vid], c)
+    predict = track1_predictor(poses, holds)  # equal to track1_events, cached over the grid
 
     result = lopo_tune(videos, predict, gt, configs, list(grid), wayup.participant_of, thresholds,
                        tuning["objective"])
@@ -91,7 +99,8 @@ def main() -> None:
     rows.append(("default config, all", macro_metrics(video_counts(default[v], gt[v], thresholds) for v in videos)))
 
     header = "| Setting | " + " | ".join(f"P / R / F1 @{'>0' if t == 0 else f'≥{t}'}" for t in thresholds)
-    lines = [f"# Track 1 — {cfg['pose_version']}, {cfg['keypoints']}", "",
+    rule = " + short-contact rule (one hold per limb)" if args.short_contacts else ""
+    lines = [f"# Track 1 — {cfg['pose_version']}, {cfg['keypoints']}{rule}", "",
              f"Macro average over {len(videos)} videos, LOPO ({len(result.chosen)} folds), "
              f"objective {tuning['objective']}.", "", header + f" | mean tIoU of matches @≥{thresholds[-1]} |",
              "|" + " --- |" * (len(thresholds) + 2)]

@@ -1,2 +1,2 @@
-"""Preprocessing: smoothing, homography / wall pose and label conversion.
+"""Preprocessing: keypoint smoothing and homography / wall pose.
 """

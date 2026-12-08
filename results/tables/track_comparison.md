@@ -2,6 +2,8 @@
 
 Made by `scripts/compare_tracks.py` (`holdon.pipeline`). Macro average over the videos; matching and metrics as in docs/interfaces.md §5 (wall pushes `w` are never predicted and count as FN). Configs: `configs/pipeline.yaml`.
 
+Recall ceilings: the 2 s minimum duration of Tracks 1 and 3 leaves out 137 of the 939 The Way Up contacts (34 of 222 on Kilter); Track 2's 1 s leaves out 40 of 939 (15 of 222); wall pushes are never predicted (docs/final_report.md §3).
+
 ## The Way Up — 22 videos, leave-one-participant-out
 
 Inputs: pose `rtmw-x-384_2026-11-18` (Tracks 1, 2), distances `wham3d_2026-12-03` (Track 3); 939 labelled contacts.

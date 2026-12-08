@@ -7,7 +7,7 @@ tracks:
     name: Track 1 - 2D rule
     config: configs/track1.yaml
     overrides:
-      keypoints: fingertip_toe      # the reported Track 1 run (README, docs/results.md)
+      keypoints: fingertip_toe      # the reported Track 1 run (README, docs/final_report.md)
   2:
     name: Track 2 - SVM on 2D cues
     config: configs/track2.yaml

@@ -10,6 +10,7 @@ last at least a minimum duration (``holdon.models.decoding``).
 
 from __future__ import annotations
 
+import warnings
 from typing import Any, Mapping, Sequence
 
 import numpy as np
@@ -18,9 +19,11 @@ from holdon.data.external import Distance3D, Pose2D
 from holdon.data.wayup import Hold
 from holdon.events import LIMBS, ContactEvent
 from holdon.features.overlap2d import hold_boxes, min_distance
+from holdon.features.stillness import body_scale, normalized_speed
 from holdon.models.decoding import decode_events, min_frames
 from holdon.preprocessing.smoothing import smooth_track
 
+HAND_LIMBS = ("left_hand", "right_hand")
 _FINGERTIPS = ("thumb4", "forefinger4", "middle_finger4", "ring_finger4", "pinky_finger4")
 _FOOT = ("big_toe", "small_toe", "heel")
 
@@ -113,18 +116,25 @@ def min_score_for(model: str, table: Mapping[str, float]) -> float:
     raise KeyError(f"No min_score configured for pose model {model!r} (have {list(table)})")
 
 
-def track1_events(pose: Pose2D, holds: Sequence[Hold], cfg: Mapping[str, Any]) -> list[ContactEvent]:
-    """Track 1 baseline: a limb keypoint inside (or within ``distance_px`` of) a hold box for at
-    least ``min_duration_s`` seconds is a contact. ``cfg`` is ``configs/track1.yaml``."""
+def track1_raw(pose: Pose2D, holds: Sequence[Hold], cfg: Mapping[str, Any],
+               ) -> tuple[list[ContactEvent], dict[str, np.ndarray]]:
+    """Track 1 events before the duration filter, plus each limb's normalized speed.
+
+    Events are decoded with a minimum length of one frame (runs are still merged across
+    ``merge_gap_frames``), so ``gate_events`` applied afterwards gives exactly the events of a direct
+    decode with the minimum duration. Speeds are ``holdon.features.stillness.normalized_speed`` of the
+    limb's mean keypoint (climber box heights per frame).
+    """
     points = LIMB_KEYPOINTS[cfg["keypoints"]]
     sm = cfg["smoothing"]
     min_score = min_score_for(pose.model, cfg["min_score"])
     boxes = hold_boxes(holds)
     hold_ids = [h.hold_id for h in holds]
     centres = np.column_stack([(boxes[:, 0] + boxes[:, 2]) / 2, (boxes[:, 1] + boxes[:, 3]) / 2])
-    min_length = min_frames(cfg["min_duration_s"], pose.fps)
+    scale = body_scale(pose.bbox)
 
     events: list[ContactEvent] = []
+    speeds: dict[str, np.ndarray] = {}
     for limb in LIMBS:
         tracks = []
         for name in points[limb]:
@@ -132,14 +142,63 @@ def track1_events(pose: Pose2D, holds: Sequence[Hold], cfg: Mapping[str, Any]) -
             tracks.append(smooth_track(xy, score, min_score=min_score, max_gap=sm["max_gap"],
                                        method=sm["method"], window=sm["window"]))
         dist = min_distance(tracks, boxes)
-        mean_xy = np.nanmean(np.stack(tracks), axis=0) if len(tracks) > 1 else tracks[0]
+        with np.errstate(all="ignore"), warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)  # frames where every keypoint is missing
+            mean_xy = np.nanmean(np.stack(tracks), axis=0) if len(tracks) > 1 else tracks[0]
+        speeds[limb] = normalized_speed(mean_xy, scale)
         tiebreak = np.linalg.norm(mean_xy[:, None, :] - centres[None], axis=-1)
         events += events_from_distances(
             dist, hold_ids, video_id=pose.video_id, limb=limb, threshold=cfg["distance_px"],
-            min_length=min_length, max_gap=cfg["merge_gap_frames"], assign=cfg["assign"],
+            min_length=1, max_gap=cfg["merge_gap_frames"], assign=cfg["assign"],
             tiebreak=np.nan_to_num(tiebreak, nan=0.0),
         )
-    return sorted(events, key=lambda e: (e.limb, e.start_frame, e.hold_id))
+    return events, speeds
+
+
+def gate_events(events: Sequence[ContactEvent], speeds: Mapping[str, np.ndarray], cfg: Mapping[str, Any],
+                fps: float) -> list[ContactEvent]:
+    """Minimum-duration filter with an optional rule for short contacts (``cfg["short_contacts"]``).
+
+    An event of at least ``min_duration_s`` is kept. With ``short_contacts.min_duration_s`` set, an
+    event between that and ``min_duration_s`` is also kept if its limb is in ``short_contacts.limbs``
+    (``hands`` or ``all``) and
+    - ``exclusive``: it does not overlap a kept long event of the same limb on another hold (a limb
+      holds one hold at a time; most false short hand contacts are a gripping hand's keypoints
+      touching the neighbouring box), and
+    - ``max_speed`` (optional): the median normalized speed of the limb over the event is at most this.
+    """
+    long_len = min_frames(cfg["min_duration_s"], fps)
+    rule = cfg.get("short_contacts") or {}
+    short_s = rule.get("min_duration_s")
+    long_events = [e for e in events if e.end_frame - e.start_frame + 1 >= long_len]
+    kept = list(long_events)
+    if short_s is not None:
+        short_len = min_frames(short_s, fps)
+        limbs = HAND_LIMBS if rule.get("limbs", "hands") == "hands" else LIMBS
+        max_speed = rule.get("max_speed")
+        for e in events:
+            n = e.end_frame - e.start_frame + 1
+            if not short_len <= n < long_len or e.limb not in limbs:
+                continue
+            if rule.get("exclusive", True) and any(
+                    l.limb == e.limb and l.hold_id != e.hold_id and l.start_frame <= e.end_frame
+                    and e.start_frame <= l.end_frame for l in long_events):
+                continue
+            if max_speed is not None:
+                seg = speeds[e.limb][e.start_frame : e.end_frame + 1]
+                seg = seg[np.isfinite(seg)]
+                if not len(seg) or float(np.median(seg)) > float(max_speed):
+                    continue
+            kept.append(e)
+    return sorted(kept, key=lambda e: (e.limb, e.start_frame, e.hold_id))
+
+
+def track1_events(pose: Pose2D, holds: Sequence[Hold], cfg: Mapping[str, Any]) -> list[ContactEvent]:
+    """Track 1 baseline: a limb keypoint inside (or within ``distance_px`` of) a hold box for at
+    least ``min_duration_s`` seconds is a contact; optionally shorter ones too (``short_contacts``, see
+    ``gate_events``). ``cfg`` is ``configs/track1.yaml``."""
+    events, speeds = track1_raw(pose, holds, cfg)
+    return gate_events(events, speeds, cfg, pose.fps)
 
 
 def smooth_distances(dist: np.ndarray, window: int) -> np.ndarray:

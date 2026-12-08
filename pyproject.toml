@@ -24,10 +24,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Track 2 temporal models (GRU / 1D-CNN).
-learning = ["torch>=2.1"]
-# M6 learned hold detector.
-yolo = ["ultralytics>=8.0"]
 dev = ["pytest>=7.4"]
 
 [tool.setuptools.packages.find]

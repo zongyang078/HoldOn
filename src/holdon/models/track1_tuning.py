@@ -17,6 +17,7 @@ import numpy as np
 from holdon.data.splits import lopo_folds
 from holdon.evaluation.metrics import macro_metrics, objective_value, video_counts
 from holdon.events import ContactEvent
+from holdon.models.rules import gate_events, track1_raw
 
 
 def expand_grid(base: Mapping[str, Any], grid: Mapping[str, Sequence[Any]]) -> list[dict[str, Any]]:
@@ -98,6 +99,67 @@ def tune_on_all(
         for cfg in configs
     ]
     return int(np.argmax(scores))
+
+
+RAW_KEYS = ("keypoints", "distance_px", "merge_gap_frames", "assign", "smoothing", "min_score")
+"""Config keys that change Track 1's raw decoding; ``min_duration_s`` and ``short_contacts`` do not."""
+
+
+def track1_predictor(poses: Mapping[str, Any], holds: Mapping[str, Sequence[Any]],
+                     ) -> Callable[[str, Mapping[str, Any]], list[ContactEvent]]:
+    """``predict(video_id, config)`` equal to ``track1_events`` but much faster over a grid.
+
+    The raw events and limb speeds (``holdon.models.rules.track1_raw``) are cached per video and
+    ``RAW_KEYS`` values, so configs that differ only in ``min_duration_s`` or ``short_contacts`` reuse
+    them and only run ``gate_events``.
+    """
+    cache: dict[tuple[str, str], tuple[list[ContactEvent], dict[str, np.ndarray]]] = {}
+
+    def predict(vid: str, cfg: Mapping[str, Any]) -> list[ContactEvent]:
+        key = (vid, repr([cfg.get(k) for k in RAW_KEYS]))
+        if key not in cache:
+            events, speeds = track1_raw(poses[vid], holds[vid], cfg)
+            cache[key] = (events, {k: v.astype(np.float32) for k, v in speeds.items()})
+        events, speeds = cache[key]
+        return gate_events(events, speeds, cfg, poses[vid].fps)
+
+    return predict
+
+
+def lopo_sweep(
+    videos: Mapping[str, str],
+    predict: Callable[[str, Mapping[str, Any]], list[ContactEvent]],
+    ground_truth: Mapping[str, Sequence[ContactEvent]],
+    base: Mapping[str, Any],
+    grid: Mapping[str, Sequence[Any]],
+    key: str,
+    values: Sequence[Any],
+    participant_of: Callable[[str], int],
+    thresholds: Sequence[float],
+    objective: str,
+) -> dict[Any, LopoResult]:
+    """LOPO tuning with one grid key held fixed at each of ``values`` (e.g. ``min_duration_s``).
+
+    For every value the remaining grid keys are tuned per fold exactly as in ``lopo_tune``, so each
+    entry is an honest held-out result for that fixed value. Predictions are cached per (video, config)
+    and shared between the values.
+    """
+    others = {k: v for k, v in grid.items() if k != key}
+    cache: dict[tuple[str, Any, int], list[ContactEvent]] = {}
+    out: dict[Any, LopoResult] = {}
+    for value in values:
+        configs = expand_grid(base, {key: [value], **others})
+        index = {id(c): n for n, c in enumerate(configs)}
+
+        def cached(vid: str, cfg: Mapping[str, Any], _value: Any = value, _index: dict = index) -> list[ContactEvent]:
+            k = (vid, _value, _index[id(cfg)])
+            if k not in cache:
+                cache[k] = predict(vid, cfg)
+            return cache[k]
+
+        out[value] = lopo_tune(videos, cached, ground_truth, configs, list(others), participant_of, thresholds,
+                               objective)
+    return out
 
 
 def median_climber_height(bboxes: Sequence[np.ndarray]) -> float:

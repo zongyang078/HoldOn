@@ -7,9 +7,12 @@ Dataset quirks (`p2a` / `p2b` are one climber, an unparseable label row, a missi
 
 ## Methods and results
 
-- **Short contacts are missed.** LOPO tuning picks a 2.0 s minimum duration for Track 1 and Track 3 and 1.0 s
-  for Track 2, so shorter contacts cannot be found (Track 1: 137 of 939 labelled contacts, 66 of them hands;
-  Track 2: 40). The Way Up's own rule is 0.5 s.
+- **Short contacts are missed.** LOPO tuning picks a 2.0 s minimum duration for Tracks 1 and 3, which leaves
+  out **137 of the 939 contacts** (34 of 222 on Kilter), and 1.0 s for Track 2 (40 of 939; 15 of 222); The Way
+  Up's own rule is 0.5 s. The 2 s mainly suppresses a gripping hand touching the neighbouring box. Track 1's
+  short-contact rule (one hold per limb) raises the recall of contacts under 2 s from 0.41 to 0.72 (Kilter
+  0.73) but is reported as a variant, not as Track 1 ([final report §6.2](final_report.md)); it does not help
+  at tIoU ≥ 0.5 and is not applied to Tracks 2 and 3.
 - **Wall pushes (`w`) are never predicted** by any track: 31 of 939 events in The Way Up, 18 of 222 in Kilter,
   always counted as false negatives ([interfaces.md §5](interfaces.md)).
 - **Track 3 on the orange route:** event F1 0.800 vs 0.863 on green at tIoU > 0; the labelled hold is the
@@ -17,12 +20,13 @@ Dataset quirks (`p2a` / `p2b` are one climber, an unparseable label row, a missi
   (31 vs 22 per video, nearest other hold 51 vs 74 px), so a few centimetres of 3D error land on a neighbouring
   hold: 96 of the 124 wrong-hold false positives are on orange
   ([errors](../results/tables/track3_wham3d_2026-12-03_rule_errors.md)).
-- **WHAM depth bias (fixed).** WHAM's absolute depth places the body 0.3–0.6 m behind the wall plane (median
-  body scale 0.69–0.84), so the Phase 2 distances picked a hold above the labelled one. Depth anchoring
-  (`configs/track3.yaml` → `depth_anchor`) scales each frame's body about the camera centre so the pelvis lies
-  0.20 m in front of the wall: the labelled hold becomes the nearest in 88.4% of contact frames (69–98% per
-  video) instead of 11–30%; held-out frame F1 0.81 vs 0.17 (WHAM depth), 0.75 (2.5D) and 0.77 (limb anchor).
-  Every LOPO fold picks 0.20 m ([depth anchoring](../results/tables/track3_depth_anchor.md)).
+- **WHAM's absolute depth is unusable (not fixed, replaced by an assumption).** WHAM places the body 0.3–0.6 m
+  behind the wall plane (median body scale 0.69–0.84), so its distances pick a hold above the labelled one
+  (frame F1 0.17). Track 3 instead scales each frame's body about the camera centre so that the pelvis lies
+  0.20 m in front of the wall (`configs/track3.yaml` → `depth_anchor`, chosen by every LOPO fold): the labelled
+  hold becomes the nearest in 88.4% of contact frames instead of 11–30%, frame F1 0.81, against 0.75 with no
+  depth at all (2.5D) and 0.77 for a limb anchor ([depth anchoring](../results/tables/track3_depth_anchor.md)).
+  The pelvis offset is an assumption; steep overhangs and climbers leaning far out are untested.
 - **Track 3 feet:** on Kilter foot F1 is 0.839 (hands 0.924) and occluded foot frames are recalled at 0.745:
   the cause is not analysed yet.
 - **Track 2 starts occluded Kilter foot contacts late.** Occluded foot frames are recalled at 0.521 by
@@ -33,7 +37,7 @@ Dataset quirks (`p2a` / `p2b` are one climber, an unparseable label row, a missi
   Up gives it few such examples to learn from (990 occluded of 57,466 foot contact frames), so a low-confidence
   foot keypoint reads as "no contact". With the SVM the 3D cues recover part of it (v2: 0.721); v3 decodes
   with a higher score threshold and starts these contacts even later (0.461)
-  ([Track 2 report](final_report_learning_line.md) §5). The cost is in tIoU, not in found contacts.
+  ([final report §6.4](final_report.md)). The cost is in tIoU, not in found contacts.
 
 ## Cameras and geometry
 
@@ -63,7 +67,7 @@ Dataset quirks (`p2a` / `p2b` are one climber, an unparseable label row, a missi
   would hide it. A learned detector (YOLO) was planned as optional and not built.
 - **Pixel thresholds do not carry over by resolution.** Kilter is 1080×1920 and filmed closer, so holds and
   climbers are ~1.9× larger in pixels. Track 1's `distance_px` was nevertheless applied unchanged; scaling it
-  by the climber-height ratio did not improve F1 ([results.md](results.md) "Kilter").
+  by the climber-height ratio did not improve F1 ([final report §5.2](final_report.md)).
 
 ## Environment
 

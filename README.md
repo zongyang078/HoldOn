@@ -122,6 +122,14 @@ mirroring the package), `results/tables/` and `results/figures/` (every table an
 
 Full list, including environment notes: [docs/known_issues.md](docs/known_issues.md).
 
+## Future work and possible uses
+
+Main next steps: choose among neighbouring holds jointly using 3D and 2D cues, apply the short-contact rule to
+Tracks 2 and 3, sequence models for Track 2, wall pushes as their own class, and a learned hold detector.
+The output (which hold each limb uses, and when) could support training feedback, route analysis for setters
+and automatic logging of LED-board climbs from a phone video. Details:
+[final report §7](docs/final_report.md#7-strengths-limitations-and-improvements).
+
 ## Documentation and team
 
 | Document | Contents |

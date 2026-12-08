@@ -282,10 +282,29 @@ and versioned derived data, and a single interface (`holdon.pipeline`) that runs
   Kilter is a narrow test (one camera, one angle, easy routes, 6 climbers).
 - **Hold boxes are given** except in the Kilter detection test, where pale foot LEDs are missed.
 
-**Improvements.** Choose among the holds near a limb jointly (one of k) so the 3D gap to the nearest hold is
-used directly; combine Track 3's 3D distances with the 2D fingertip position to break neighbour ties; apply the
-short-contact rule to Tracks 2 and 3; per-video camera calibration; a learned hold detector; sequence models
-(GRU / 1D-CNN) over the feature windows.
+**Improvements**, roughly in order of expected gain:
+
+1. **Neighbouring holds:** choose among the holds near a limb jointly (one of k), so the 3D gap to the nearest
+   hold is used directly, and combine Track 3's 3D distances with the 2D fingertip position to break ties.
+2. **Short contacts:** apply Track 1's short-contact rule to Tracks 2 and 3.
+3. **Sequence models** (GRU / 1D-CNN) over the feature windows instead of rolling statistics, which may also
+   start occluded foot contacts on time.
+4. **Wall pushes** as their own class, since every one is currently missed.
+5. **Hold boxes:** a learned hold detector (e.g. YOLO) instead of the HSV threshold, so that the pipeline no
+   longer needs annotated boxes.
+6. **Depth:** per-video camera calibration or a better body-depth estimate, to replace the pelvis-0.20 m
+   assumption.
+7. **Wider test data:** more cameras, steeper walls, harder routes and more climbers.
+
+**Possible uses.** The output is a per-limb record of which hold is used and when, which can serve as:
+
+- training feedback (the sequence of moves, how long each hold is held, novices compared with experienced climbers);
+- route analysis for setters (which holds are used, and how);
+- automatic logging of climbs on LED boards from a phone video, together with the hold detector;
+- a starting point for other person–object contact tasks: the evaluation module and the shared event format
+  can compare new methods under the same protocol.
+
+Public use would need consent from everyone filmed (see [known_issues.md](known_issues.md) on the demo video).
 
 ## 8. Outcome against the original objectives
 

@@ -127,7 +127,7 @@ track's own held-out events exactly. Entry points: `scripts/detect_contacts.py -
 every track per limb, false contacts outlined in red ([p5 orange](../results/figures/timeline_p5_orange.png):
 false hand contacts on a dense route; [p6 orange](../results/figures/timeline_p6_orange.png): an occluded
 hand; [Kilter k09](../results/figures/timeline_k09_c5_r3.png)). Overlay clips and a 95 s demo video
-(`scripts/make_demo.py`, `scripts/assemble_demo.py`; Drive `deliverables/demo/`, course use only).
+(`scripts/make_demo.py`, `scripts/assemble_demo.py`; [HoldOn_Demo.mp4](https://drive.google.com/file/d/1NczjOwkfhuOwAqiIr7_b5lJeel409tPa/view) on the Drive, course use only).
 
 ## 5. Results
 

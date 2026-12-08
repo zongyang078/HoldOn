@@ -32,6 +32,9 @@ the 2 s minimum duration of Tracks 1 and 3 leaves out **137 of the 939 contacts*
 track predicts the 31 wall pushes. Full analysis, limitations and the comparison with our objectives:
 **[docs/final_report.md](docs/final_report.md)**.
 
+**Demo video** (95 s; every track on two The Way Up clips and one of our Kilter climbs, course use only):
+[HoldOn_Demo.mp4](https://drive.google.com/file/d/1NczjOwkfhuOwAqiIr7_b5lJeel409tPa/view).
+
 ## Installation and dependencies
 
 Python 3.10+ (tested on 3.14); CPU is enough for everything in this package.

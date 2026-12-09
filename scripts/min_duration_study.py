@@ -19,11 +19,6 @@ import argparse
 import logging
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-
 from holdon.config import load_config  # noqa: E402
 from holdon.data import wayup  # noqa: E402
 from holdon.data.external import load_pose2d, pose2d_path  # noqa: E402
@@ -33,6 +28,7 @@ from holdon.evaluation.metrics import HANDS, macro_metrics, video_counts  # noqa
 from holdon.evaluation.report import threshold_label  # noqa: E402
 from holdon.models.track1_tuning import expand_grid, lopo_sweep, lopo_tune, track1_predictor  # noqa: E402
 from holdon.models.track3 import load_wayup, make_predictor  # noqa: E402
+from holdon.visualization.report_figures import plot_min_duration_sweep, save_figure  # noqa: E402
 
 
 def track1_setup(paths: dict, keypoints: str) -> tuple[dict, dict, dict, object]:
@@ -172,18 +168,9 @@ def main() -> None:
     (out / "tables").mkdir(parents=True, exist_ok=True)
     (out / "figures").mkdir(parents=True, exist_ok=True)
     (out / "tables" / "min_duration_study.md").write_text("\n".join(lines) + "\n")
-    fig, axes = plt.subplots(1, len(curves), figsize=(5.5 * len(curves), 3.8), sharey=True)
-    for ax, (name, rows) in zip(axes, curves.items()):
-        x = [r[0] for r in rows]
-        for i, (label, style) in enumerate((("precision", "--"), ("recall", ":"), ("F1", "-")), start=1):
-            ax.plot(x, [r[i] for r in rows], style, marker="o", label=label)
-        ax.set_title(name)
-        ax.set_xlabel("minimum contact duration (s)")
-        ax.grid(alpha=0.3)
-    axes[0].set_ylabel("macro score, tIoU > 0 (LOPO)")
-    axes[0].legend()
-    fig.tight_layout()
-    fig.savefig(out / "figures" / "min_duration_sweep.png", dpi=150)
+    titles = {name: f"({chr(97 + i)}) {name.replace('_', ' / ')}" for i, name in enumerate(curves)}
+    fig = plot_min_duration_sweep({titles[n]: [r[:4] for r in rows] for n, rows in curves.items()})
+    save_figure(fig, out / "figures" / "min_duration_sweep.png")
     print("\n".join(lines))
 
 

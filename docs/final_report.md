@@ -1,10 +1,23 @@
-# Hold On — Final Report
+# Hold On: Detecting Hand and Foot Contacts with Climbing Holds from Monocular Video
 
-CS 5330 Pattern Recognition and Computer Vision, Fall 2026 — Team 06: Zongyang Li (2D line), Yen-Wei Lin
-(learning line), Jinghong Yang (3D line).
+CS 5330 Pattern Recognition and Computer Vision, Fall 2026 — Final Report, Team 06: Zongyang Li (2D line),
+Yen-Wei Lin (learning line), Jinghong Yang (3D line).
 
 Every number comes from a table in `results/tables/`, linked next to it; commands to regenerate each one:
 [reproducing.md](reproducing.md). File formats and the evaluation rules: [interfaces.md](interfaces.md).
+
+## Abstract
+
+We detect which hand or foot touches which climbing hold, and when, from a single fixed camera. Three
+methods are compared under one protocol: a 2D rule on whole-body keypoints (Track 1), a classifier on 2D,
+stillness, temporal-context and 3D features of each candidate hold (Track 2), and a rule on limb-to-hold
+distances in metres from a WHAM 3D body and the wall pose (Track 3). On The Way Up dataset (22 videos,
+939 labelled contacts), evaluated leave-one-participant-out, Track 2 reaches F1 0.917 at tIoU > 0 against
+0.864 for Track 1 and 0.831 for Track 3, and cuts false hand contacts from 91 to 32–38. On 14 climbs we
+recorded and labelled ourselves on a Kilter board (222 contacts), every track keeps its accuracy with nothing
+retuned (Track 2 F1 0.920). Temporal cues are what removes false contacts; 3D cues add little overall but
+help when the limb is occluded. WHAM's absolute depth is unusable (frame F1 0.17) and Track 3 relies on an
+assumed pelvis-to-wall offset. The main remaining error of every track is a neighbouring hold.
 
 ## 1. Problem and objectives
 
@@ -13,6 +26,8 @@ when**: contact events `(video, limb, hold, start frame, end frame, score)`, a t
 2D methods already find most contacts; their main error is a false contact, typically a hand in front of a
 hold it does not touch. **Research question:** how far do temporal and 3D cues from monocular video reduce
 false contacts, especially for hands? Three tracks are compared on the same splits with the same metrics:
+
+*Table 1. The three tracks.*
 
 | Track | Idea | Owner |
 | --- | --- | --- |
@@ -53,14 +68,27 @@ to recover most of it.
 
 ## 4. Methods
 
+Figure 1 shows the system. All tracks share the video, the hold boxes and the 2D pose, and they all write
+contact events in one format that a single evaluation module scores.
+
+![System overview](../results/figures/report_pipeline.png)
+
+*Figure 1. System overview. Track 3's 3D limb-to-hold distances are also the 3D feature group of Track 2
+(v2, v3). Made by `scripts/make_report_figures.py`.*
+
 ### 4.1 Shared 2D pose (2D line)
 
 Whole-body pose from RTMW-x (133 keypoints incl. fingertips and toes; [rtmlib](https://github.com/Tau-J/rtmlib))
 and, for comparison with the dataset paper, ViTPose++-H (17 keypoints), both on the climber box of a YOLOX
 person detector (`external/pose2d/run_pose2d.py`, GPU, own environment). The climber is the person whose box
 lies on the route region and is tracked over time; the first version followed the belayer when the climber
-was small and high on the wall, which the route filter fixed ([figure](../results/figures/pose_selection_fix.jpg)).
-On Kilter the climber is the only person in every frame.
+was small and high on the wall, which the route filter fixed (Figure 2). On Kilter the climber is the only
+person in every frame.
+
+![Climber selection before and after the route filter](../results/figures/pose_selection_fix.jpg)
+
+*Figure 2. Climber selection. Left: the first version tracked the belayer (red box) while the climber was
+high on the wall. Right: keeping only person boxes on the route region selects the climber.*
 
 ### 4.2 Track 1 — 2D rule (2D line)
 
@@ -75,7 +103,13 @@ fitted once on all 22 videos (20 px, 2.0 s, 40-frame gap, `scripts/kilter_track1
 morphological opening and closing, connected components; `holdon.models.hold_detection`). Thresholds were set
 on routes r1 and r3; on the held-out routes r2, r4–r6 precision is 0.95 and recall 0.76, with every matched
 box given the right role; hand holds are found at 0.90 but the pale yellow foot LEDs only at 0.50
-([table](../results/tables/kilter_hold_detection.md), [figure](../results/figures/kilter_hold_detection_r4.jpg)).
+([table](../results/tables/kilter_hold_detection.md), Figure 3).
+
+![Kilter hold detection on route r4](../results/figures/kilter_hold_detection_r4.jpg)
+
+*Figure 3. Kilter hold detection on held-out route r4. Left: manual hold boxes; right: boxes found by LED
+colour. Box colour gives the role (green start, blue hand, magenta finish, yellow foot); one pale foot LED
+is found only as a fragment.*
 
 ### 4.3 Track 2 — learned classifier (learning line)
 
@@ -93,8 +127,9 @@ box given the right role; hand holds are found at 0.90 but the pale yellow foot 
 5. **Nested LOPO.** Inside each outer fold the training participants are split into 3 groups to get
    out-of-fold scores, on which the decoding is tuned; the held-out participant is never seen. The version is
    also chosen on these inner folds: **v3 is the final Track 2** (higher inner objective than v1 in all 10
-   folds, 0.903 vs 0.889); v2 does not beat v1. The three-track comparison and the demo were built with v1
-   before v3 existed and keep it; v3 is reported next to it everywhere.
+   folds, 0.903 vs 0.889); v2 does not beat v1. The three-track comparison was built with v1 before v3
+   existed and keeps it; v3 is reported next to it everywhere, and the demo video uses it
+   (`configs/pipeline_v3.yaml`).
 
 ### 4.4 Track 3 — 3D rule (3D line)
 
@@ -113,10 +148,16 @@ box given the right role; hand holds are found at 0.90 but the pale yellow foot 
    a fixed offset in front of the wall; the offset is LOPO-chosen and every fold picks **0.20 m**. This is an
    assumption about climbers, not a measurement, and it is worth only part of the gain: dropping depth
    altogether (each limb projected onto the wall, "2.5D") already reaches frame F1 **0.75**, the anchored 3D
-   body **0.81** ([depth anchoring](../results/tables/track3_depth_anchor.md)).
+   body **0.81** ([depth anchoring](../results/tables/track3_depth_anchor.md), Figure 4).
 4. **Distance and rule.** The smallest distance from each limb's contact vertices (palm and fingers; sole, heel,
    toes) to each hold box on the wall, then Track 1's rule in metres, LOPO-tuned (300 settings; 7 of 10 folds
    pick 0.11 m, 2.0 s, 60-frame gap; [rule](../results/tables/track3_wham3d_2026-12-03_rule.md)).
+
+![Track 3 depth anchoring](../results/figures/report_depth_anchor.png)
+
+*Figure 4. Track 3 depth. Frame-level F1 of "the nearest hold within a threshold" (threshold chosen on the
+training participants), against the assumed pelvis offset in front of the wall. WHAM's own depth reaches
+0.17; removing depth altogether (2.5D) 0.75; the 0.20 m offset, chosen in every fold, 0.81.*
 
 ### 4.5 Integration and visualization (3D line)
 
@@ -124,18 +165,22 @@ box given the right role; hand holds are found at 0.90 but the pale yellow foot 
 *predict* a video; a The Way Up video uses the model fitted without its participant). It reproduces each
 track's own held-out events exactly. Entry points: `scripts/detect_contacts.py --video <id>` and
 `scripts/compare_tracks.py` (all tracks, both datasets). Multi-track timelines show the labelled contacts and
-every track per limb, false contacts outlined in red ([p5 orange](../results/figures/timeline_p5_orange.png):
-false hand contacts on a dense route; [p6 orange](../results/figures/timeline_p6_orange.png): an occluded
-hand; [Kilter k09](../results/figures/timeline_k09_c5_r3.png)). Overlay clips and a 95 s demo video
-(`scripts/make_demo.py`, `scripts/assemble_demo.py`; [HoldOn_Demo.mp4](https://drive.google.com/file/d/1NczjOwkfhuOwAqiIr7_b5lJeel409tPa/view) on the Drive, course use only).
+every track per limb, false contacts outlined in red (Figure 6 in section 6.1;
+[p6 orange](../results/figures/timeline_p6_orange.png): an occluded hand;
+[Kilter k09](../results/figures/timeline_k09_c5_r3.png)). Overlay clips and a 50 s demo video
+(`scripts/make_demo.py`, `scripts/assemble_demo.py`; [HoldOn_Demo.mp4](https://drive.google.com/file/d/1NczjOwkfhuOwAqiIr7_b5lJeel409tPa/view) on the Drive): the input
+phone video, the one command, then three clips zoomed on the climber, each with a captioned pause: a hidden
+hand on our Kilter board, the neighbouring-hold error and a hidden hand that only Track 3 gets right.
 
 ## 5. Results
 
 ### 5.1 Three-track comparison (the main result)
 
-P / R / **F1**, macro average; The Way Up held out by LOPO, Kilter with nothing retuned
-([track comparison](../results/tables/track_comparison.md), [Track 2 v3](../results/tables/track2_rtmw-x-384_2026-11-18_v3.md),
-[Track 2 v3 on Kilter](../results/tables/track2_kilter.md)):
+Table 2 and Figure 5 give P / R / **F1**, macro average; The Way Up held out by LOPO, Kilter with nothing
+retuned ([track comparison](../results/tables/track_comparison.md), [Track 2 v3](../results/tables/track2_rtmw-x-384_2026-11-18_v3.md),
+[Track 2 v3 on Kilter](../results/tables/track2_kilter.md)).
+
+*Table 2. Three-track comparison, P / R / **F1** at three tIoU thresholds.*
 
 | Track | The Way Up, tIoU > 0 | ≥ 0.3 | ≥ 0.5 | Kilter, tIoU > 0 | ≥ 0.3 | ≥ 0.5 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -147,7 +192,12 @@ P / R / **F1**, macro average; The Way Up held out by LOPO, Kilter with nothing 
 Recall ceilings: Tracks 1 and 3 leave out the 137 of 939 (Kilter 34 of 222) contacts shorter than 2 s,
 Track 2 the 40 of 939 (15 of 222) shorter than 1 s; wall pushes are never predicted (section 3).
 
-Hand contacts (pooled, tIoU > 0) and occluded hand frames (frame recall):
+![Three-track comparison](../results/figures/report_track_comparison.png)
+
+*Figure 5. Three-track comparison. (a, b) F1 at each tIoU threshold on The Way Up (held out by LOPO) and on
+Kilter (nothing retuned). (c) False hand contacts on The Way Up at tIoU > 0, pooled over the 22 videos.*
+
+*Table 3. Hand contacts (pooled, tIoU > 0) and occluded hand frames (frame recall).*
 
 | Track | false hand contacts, The Way Up / Kilter | correct hand contacts, The Way Up (of 481) / Kilter (of 115) | occluded hand frames, The Way Up / Kilter |
 | --- | --- | --- | --- |
@@ -168,6 +218,8 @@ Track 3 0.799 / 0.866 ([grouped analysis](../results/tables/grouped_analysis.md)
   the camera, wall, resolution and climbers are all new.
 
 ### 5.2 Track 1 variants
+
+*Table 4. Track 1 keypoint and pose-model variants.*
 
 | Track 1 (The Way Up, F1 @>0 / ≥0.3 / ≥0.5) | all | hands | feet |
 | --- | --- | --- | --- |
@@ -198,7 +250,7 @@ reported. Tables: [fingertip/toe](../results/tables/track1_rtmw-x-384_2026-11-18
   [ablation v3](../results/tables/track2_v3_ablation.md)). The SVM with 3D (v2) is slightly worse than without
   (0.910 vs 0.915); the trees with and without 3D are equal held out (0.917, 0.899 vs 0.901, 0.863 vs 0.866),
   so v3's gain over v1 comes mostly from the model. 3D alone, learned, reaches 0.835 — the level of the
-  hand-tuned Track 3 rule (0.831). 2D overlap carries every model (−0.066 / −0.077 F1 without it).
+  hand-tuned Track 3 rule (0.831). 2D overlap carries every model (−0.066 / −0.077 F1 without it; Figure 7).
 - **3D helps where 2D is blind: occlusion.** The 3D cues raise occluded foot frames (0.670 → 0.732 for the
   trees), the Track 3 rule recalls Kilter's occluded hand frames at 0.980, and with the SVM the 3D cues lift
   Kilter's occluded foot frames from 0.521 to 0.721.
@@ -209,12 +261,32 @@ reported. Tables: [fingertip/toe](../results/tables/track1_rtmw-x-384_2026-11-18
   v3 23, Track 3 92; [grouped analysis](../results/tables/grouped_analysis.md)). A few centimetres of 3D error
   is enough to swap adjacent holds: Track 3 loses most on the denser orange route (F1 0.800 vs 0.863 on
   green; 96 of its 124 wrong-hold false positives; [errors](../results/tables/track3_wham3d_2026-12-03_rule_errors.md)).
+  Figure 6 shows this on one video of the orange route.
+
+![Multi-track timeline of p5 orange](../results/figures/timeline_p5_orange.png)
+
+*Figure 6. Timeline of video p5 orange: labelled contacts and every track for each limb; the number on a bar
+is the hold. Red outlines mark predictions with no labelled contact on that hold; most red-outlined hand bars
+of Tracks 1 and 3 overlap a labelled contact of the same hand on another hold.*
+
+![Track 2 ablation](../results/figures/report_ablation.png)
+
+*Figure 7. Track 2 ablation on The Way Up: change in F1 when one feature group is removed (or only the 3D
+distances and their context are kept), for the SVM with 3D cues (v2, all cues 0.910) and the boosted trees
+(v3, all cues 0.917). Every variant is retrained and re-tuned under nested LOPO.*
 
 ### 6.2 Short contacts and the 2 s minimum duration
 
 The 2 s rule of Tracks 1 and 3 leaves out 137 of the 939 contacts (section 3). Sweeping the minimum duration
 with the other parameters LOPO-tuned at each value ([study](../results/tables/min_duration_study.md),
-[figure](../results/figures/min_duration_sweep.png)):
+Figure 8):
+
+![Minimum-duration sweep](../results/figures/min_duration_sweep.png)
+
+*Figure 8. Precision, recall and F1 at tIoU > 0 (LOPO) against the minimum contact duration, Track 1
+(fingertip / toe) and Track 3; the other parameters are re-tuned at each value. The vertical line marks the
+tuned 2 s.*
+
 
 - **The F1 curve is flat** (Track 1 F1 @>0 0.844 / 0.870 / 0.864 / 0.862 at 0.5 / 1 / 2 / 2.5 s; Track 3
   0.829 / 0.829 / 0.831 / 0.821). The duration trades precision for recall: from 0.5 to 2 s Track 1's false
@@ -227,6 +299,8 @@ with the other parameters LOPO-tuned at each value ([study](../results/tables/mi
 - **Short-contact rule (one hold per limb)** for Track 1: contacts between a short and the long minimum are
   kept unless they overlap a long contact of the same limb on another hold (`holdon.models.rules.gate_events`,
   `tune_track1.py --short-contacts`; every fold picks 2.5 s / 1.0 s, hands and feet).
+
+*Table 5. Short-contact rule for Track 1.*
 
 | Track 1 fingertip/toe | F1 @>0 / ≥0.3 / ≥0.5 | hands F1 | false / correct hand contacts | recall of contacts < 2 s |
 | --- | --- | --- | --- | --- |
@@ -257,12 +331,19 @@ From [grouped analysis](../results/tables/grouped_analysis.md) (all tracks, The 
 
 ### 6.4 Failure analysis
 
-[Failures](../results/tables/track2_v1_failures.md) and the [gallery](../results/figures/track2_v1_failure_gallery.png)
+[Failures](../results/tables/track2_v1_failures.md) and the gallery in Figure 9
 (`scripts/make_failure_gallery.py`): Track 2 v1's remaining hand errors are neighbouring holds (34 false
 contacts; in 22 of them Track 3's distance prefers the labelled hold, the motivation for v3) and short contacts
 (26 missed under 1 s). Missed hand contacts are mostly hidden (median 82% of their frames occluded); one is a
 pose that locked onto a person at the bottom of the frame. On Kilter, Track 2 starts occluded foot contacts
 late, when the foot becomes visible (every such contact is found; the cost is in tIoU).
+
+![Track 2 v1 failure gallery](../results/figures/track2_v1_failure_gallery.png)
+
+*Figure 9. Failure cases of Track 2 v1 on The Way Up, one frame from the middle of each error. Orange:
+labelled hold; magenta: predicted hold; red: the limb's fingertip or toe keypoints. Cases 1–5: false
+contacts (no labelled contact of the limb, or labelled on another hold); cases 6–8: missed contacts, the
+hand hidden in 78–93% of their frames.*
 
 ## 7. Strengths, limitations and improvements
 
@@ -304,13 +385,13 @@ and versioned derived data, and a single interface (`holdon.pipeline`) that runs
 - a starting point for other person–object contact tasks: the evaluation module and the shared event format
   can compare new methods under the same protocol.
 
-Public use would need consent from everyone filmed (see [known_issues.md](known_issues.md) on the demo video).
-
 ## 8. Outcome against the original objectives
+
+*Table 6. Outcome against the objectives of the proposal.*
 
 | Objective (proposal) | Outcome |
 | --- | --- |
-| Contact pipeline with timelines and overlay video | Done: `holdon.pipeline`, `scripts/detect_contacts.py`, multi-track timelines, overlay clips, 95 s demo |
+| Contact pipeline with timelines and overlay video | Done: `holdon.pipeline`, `scripts/detect_contacts.py`, multi-track timelines, overlay clips, 50 s demo |
 | Three-track comparison, P / R / F1 at three tIoU thresholds, same splits | Done on The Way Up (LOPO) and Kilter (section 5.1) |
 | Research question: fewer false contacts from temporal / 3D cues | Answered: temporal cues cut false hand contacts 91 → 38; 3D cues add little overall but help under occlusion (section 6.1) |
 | Track 2 ablation (remove 2D, stillness, 3D) | Done for v2 and v3 (section 6.1) |
@@ -335,7 +416,17 @@ Public use would need consent from everyone filmed (see [known_issues.md](known_
   every recall (section 3 and under each table), with the 1 s and Kilter counts. We also measured what the
   rule costs and why it is chosen, and recovered most short contacts for Track 1 (section 6.2).
 
-## 10. Contributions
+## 10. Conclusion
+
+On both datasets the learned Track 2 is the most accurate track (F1 0.917 on The Way Up, 0.920 on Kilter)
+and makes the fewest false hand contacts. The answer to the research question is that temporal cues, not
+3D cues, remove most false contacts: once temporal context is used, a hand in front of a hold it does not
+touch is rare, and the remaining errors are neighbouring holds, which current monocular 3D estimates are not
+accurate enough to separate. 3D cues are still useful when a limb is hidden. The methods transfer without
+loss to a new board and camera. The 2 s minimum duration of the rules costs recall on short contacts; for
+Track 1 the short-contact rule recovers most of them (26 more correct hand contacts for 12 more false ones).
+
+## 11. Contributions
 
 Each member owns one line and commits from their own account; per-phase details: [contributions.md](contributions.md).
 

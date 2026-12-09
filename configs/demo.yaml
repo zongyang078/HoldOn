@@ -1,53 +1,79 @@
-# Demo video (scripts/assemble_demo.py): title cards and clips in order, 1920x1080, 25 fps.
-# Clips are rendered with holdon.visualization.demo from the pipeline events (scripts/compare_tracks.py).
-# Windows were picked from those events (most Track 1 false hand contacts that Track 2 avoids; most occluded
-# hand frames that Track 3 recalls and Track 1 misses). Card text: ASCII only (OpenCV Hershey fonts); a
-# line given as a list is a table row. A clip's pauses freeze it at ``at`` (seconds in the source video) for
-# 2 s with a caption; each caption was checked against the events and labels at that frame.
+# Final demo video (scripts/assemble_demo.py), 1920x1080, 25 fps, about 50 s.
+# Story: the input (a phone video), the one command, then three focused clips, each making one point:
+# our own Kilter clip (k15, a hidden hand that the 2D rule loses), the neighbouring-hold error (the main
+# finding) and a hidden hand that only the 3D track gets right.
+# Events: configs/pipeline_v3.yaml (Track 2 v3), cached by
+#   python3 scripts/compare_tracks.py --pipeline configs/pipeline_v3.yaml --out <somewhere else>
+# A The Way Up clip uses the model fitted without its participant, the Kilter clip the one fitted on all 22.
+# Windows were picked from those events (runs where the tracks disagree on a limb's hold); every caption
+# was checked against the labels, the events and the frame itself. The terminal lines are the real output
+# of scripts/detect_contacts.py and cut on the written file, shortened (fitted values left out).
+# The previous 95 s demo is configs/demo_v1.yaml.
 fps: 25
-card_seconds: 5
 tracks: [1, 2, 3]
+pipeline: configs/pipeline_v3.yaml
 out: results/videos/holdon_demo.mp4
+fonts:
+  font: /System/Library/Fonts/Supplemental/Arial.ttf
+  bold: /System/Library/Fonts/Supplemental/Arial Bold.ttf
+  mono: /System/Library/Fonts/Menlo.ttc
+
 parts:
-  - card:
-      - "HoldOn: hold contacts from a single climbing video"
-      - "CS5330 Team 06"
-      - "Track 1: 2D keypoint rule   |   Track 2: SVM on 2D cues   |   Track 3: 3D body (WHAM) to wall distance"
-      - "Orange box: labelled contact. Magenta T1, blue T2, green T3: each track's contact."
-  - card:
-      - "1. A dense route (The Way Up, p5 orange)"
-      - "A hand passes in front of the next hold: Tracks 1 and 3 report contacts that did not happen,"
-      - "Track 2 (motion and context cues) avoids most of them."
-  - clip:
-      video: p5_orange
-      start: 37
-      end: 57
-      pauses:
-        - {at: 49.5, text: "Left hand on hold 27. Tracks 1 and 3 report hold 26, which it does not touch; Track 2 reports none."}
-  - card:
-      - "2. A hidden hand (The Way Up, p6 orange)"
-      - "The body hides the hand on the hold: Track 1's 2D fingertips miss the contact,"
-      - "Tracks 2 and 3 keep most of the contact; Track 3's 3D body keeps the most."
-  - clip:
-      video: p6_orange
-      start: 50
-      end: 70
-      pauses:
-        - {at: 64.5, text: "Right hand hidden by the body, on hold 28. Tracks 1 and 2 still report hold 27; Track 3 finds 28."}
-  - card:
-      - "3. Our own phone video (Kilter board, k09)"
-      - "Another wall, camera and climber. Every track is fitted on The Way Up only, nothing retuned."
-  - clip:
-      video: k09_c5_r3
-      start: 0
-      end: 20
-      pauses:
-        - {at: 6.0, text: "Right hand hidden by the body, on hold 5. Track 1 reports hold 7; Tracks 2 and 3 find 5."}
-  - seconds: 9   # numbers: results/tables/track_comparison.md
-    card:
-      - "Results (macro F1 at tIoU > 0 unless stated)"
-      - ["", "Track 1", "Track 2", "Track 3"]
-      - ["The Way Up, 22 videos, leave-one-participant-out", "0.864", "0.915", "0.831"]
-      - ["Kilter, 14 climbs, nothing retuned", "0.883", "0.915", "0.877"]
-      - ["False hand contacts (The Way Up)", "91", "38", "102"]
-      - ["Occluded hand frames recalled (Kilter)", "0.711", "0.812", "0.980"]
+  - raw:
+      video: k15_c6_r6
+      start: 2.0
+      end: 5.0
+      text: "Input: one phone video of our Kilter board, plus the hold boxes. No markers, no sensors."
+  - terminal:
+      title: "One command runs every track"
+      hold: 3.5
+      lines:
+        - "$ python3 scripts/detect_contacts.py --video k15_c6_r6 \\"
+        - "      --pipeline configs/pipeline_v3.yaml"
+        - "# every track fitted on all 22 The Way Up videos"
+        - "# scored against the 19 labelled contacts"
+        - "Track 1 - 2D rule                 20 events   F1 0.872"
+        - "Track 2 - trees on 2D + 3D cues   18 events   F1 0.919"
+        - "Track 3 - 3D distance rule        18 events   F1 0.865"
+        - ""
+        - "$ cut -d, -f2-5 track2_events.csv | head -4"
+        - "limb,hold_id,start_frame,end_frame"
+        - "left_foot,0,42,182"
+        - "left_foot,0,330,443"
+        - "left_foot,4,505,642"
+  - focus:
+      video: k15_c6_r6
+      start: 18.0
+      end: 27.0
+      title: "Our own phone video"
+      subtitle: "Kilter board: new wall, camera and climber; nothing re-tuned"
+      limb: right_hand
+      crop_height: 0.42
+      hint: "Watch the right hand on hold 10: the body hides it"
+      slow: [{from: 22.5, to: 25.0, factor: 0.5}]
+      freezes:   # rh 10 occluded in frames 568-624; at frame 600 Track 1 has no hold, Tracks 2 and 3 have only 10
+        - {at: 24.0, text: "Right hand on hold 10, hidden by the body. Track 1 loses the contact; Tracks 2 and 3 keep 10.", seconds: 3.5}
+  - focus:
+      video: p9_orange
+      start: 46.0
+      end: 52.0
+      title: "The hold next door"
+      subtitle: "The Way Up, p9 orange; this climber was never used for fitting"
+      limb: left_hand
+      crop_height: 0.34
+      hint: "Watch the left hand: it moves up from hold 27 to 29"
+      slow: [{from: 48.0, to: 50.5, factor: 0.5}]
+      freezes:   # lh 29 occluded in frames 1203-1298; rh on 28 in 1121-1292; frame 1250: one hold per track
+        - {at: 50.0, text: "Left hand on hold 29, hidden. Tracks 1 and 3 report hold 28, which the right hand holds; Track 2 reports 29.", seconds: 4.0}
+  - focus:
+      video: p5_green
+      start: 11.5
+      end: 17.0
+      title: "A hidden hand: where 3D helps"
+      subtitle: "The Way Up, p5 green; this climber was never used for fitting"
+      limb: left_hand
+      crop_height: 0.34
+      hint: "Watch the left hand: it reaches hold 7, behind the body"
+      slow: [{from: 14.5, to: 16.0, factor: 0.5}]
+      freezes:   # lh 7 occluded at frame 388; rh on 6
+        - {at: 15.5, text: "Left hand on hold 7, hidden. Tracks 1 and 2 report hold 6, which the right hand holds; Track 3's 3D body finds 7.", seconds: 4.0}

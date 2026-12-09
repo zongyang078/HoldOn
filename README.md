@@ -32,7 +32,8 @@ the 2 s minimum duration of Tracks 1 and 3 leaves out **137 of the 939 contacts*
 track predicts the 31 wall pushes. Full analysis, limitations and the comparison with our objectives:
 **[docs/final_report.md](docs/final_report.md)**.
 
-**Demo video** (95 s; every track on two The Way Up clips and one of our Kilter climbs, course use only):
+**Demo video** (50 s; the input phone video, the one command, then three focused clips: a hidden hand on our
+Kilter board, the neighbouring-hold error and a hidden hand that only the 3D track gets right):
 [HoldOn_Demo.mp4](https://drive.google.com/file/d/1NczjOwkfhuOwAqiIr7_b5lJeel409tPa/view).
 
 ## Installation and dependencies
@@ -106,7 +107,7 @@ Scripts `scripts/` (one task each; `configs/` holds every path and hyperparamete
 | Track 2 | `run_track2.py` (nested LOPO; v1 / v2 / v3 by config), `run_ablation.py` (feature-group ablation) |
 | Track 3 | `wall_pose.py`, `kilter_wall_pose.py` (camera and wall pose), `make_distance3d.py` (WHAM → distance files), `check_depth_anchor.py` (depth variants), `run_track3.py` (LOPO rule; `--kilter-version` for Kilter) |
 | All tracks | `compare_tracks.py` (three-track table), `detect_contacts.py` (one video), `evaluate.py` (score any event file), `grouped_analysis.py`, `make_failure_gallery.py` |
-| Figures and video | `make_demo.py` (overlay clip and timeline), `assemble_demo.py` (demo video), `make_track1_figures.py` (pose selection figure) |
+| Figures and video | `make_demo.py` (overlay clip and timeline), `assemble_demo.py` (demo video), `make_track1_figures.py` (pose selection figure), `make_report_figures.py` (the report's summary figures) |
 
 Outside the package: `external/` (pose and WHAM, own environments), `tests/` (unit tests on synthetic data,
 mirroring the package), `results/tables/` and `results/figures/` (every table and figure the report cites).

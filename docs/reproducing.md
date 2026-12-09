@@ -24,7 +24,7 @@ under `data/`. Outputs under `results/<track>/` are git-ignored; the tables quot
 | Track 2 v3 (final Track 2), gradient-boosted trees on 2D + 3D cues (CPU, ~10 min) | `python3 scripts/run_track2.py --config configs/track2_v3.yaml` | `results/track2/rtmw-x-384_2026-11-18_v3/metrics.md` |
 | Track 2 ablation: remove 2D overlap, stillness, context, 3D one at a time (CPU, ~20 min) | `python3 scripts/run_ablation.py --config configs/track2_v2.yaml` | `results/tables/track2_ablation.md`, `results/track2/…_v2-no-*/` |
 | Ablation of Track 2 v3 (CPU, ~1 h) | `python3 scripts/run_ablation.py --config configs/track2_v3.yaml --out results/tables/track2_v3_ablation.md` | `results/tables/track2_v3_ablation.md` |
-| Track 2 v2 / v3 on Kilter | `python3 scripts/compare_tracks.py --tracks 2 --datasets kilter --pipeline <copy of configs/pipeline.yaml with track 2 → configs/track2_v3.yaml and its own out_dir>` | `results/tables/track2_kilter.md` (both runs pasted together) |
+| Track 2 v2 / v3 on Kilter | `python3 scripts/compare_tracks.py --tracks 2 --datasets kilter --pipeline configs/pipeline_v3.yaml --out <scratch file>` (v2: the same with `configs/track2_v2.yaml`) | `results/tables/track2_kilter.md` (both runs pasted together) |
 | Grouped analysis of all tracks (hands/feet, occlusion, route, experience, error kinds) | `python3 scripts/grouped_analysis.py "Track 1=results/pipeline/wayup/track1_events.csv" …` (after `compare_tracks.py`; command in the table header) | `results/tables/grouped_analysis.md` |
 | Failure-case gallery (Track 2 v1 by default) | `python3 scripts/make_failure_gallery.py` | `results/tables/track2_v1_failures.md`, `results/figures/track2_v1_failure_gallery.png` |
 | Track 3 wall pose and focal length | `python3 scripts/wall_pose.py` | `results/tables/track3_wall_pose.md` |
@@ -35,7 +35,8 @@ under `data/`. Outputs under `results/<track>/` are git-ignored; the tables quot
 | All tracks on one video (fitted without its participant) | `python3 scripts/detect_contacts.py --video p3_orange` | `results/pipeline/p3_orange/` (`track<N>_events.csv`, `summary.md`) |
 | Three-track comparison, The Way Up + Kilter (CPU, ~20 min) | `python3 scripts/compare_tracks.py` | `results/tables/track_comparison.md`, `results/pipeline/<dataset>/` |
 | Demo clip of one video: every track on the video, status table, moving timeline (1920x1080) | `python3 scripts/make_demo.py --video p5_orange --start 37 --end 57` | `results/videos/demo_p5_orange_37-57s.mp4`, `results/figures/timeline_p5_orange.png` |
-| Demo video (cards and clips of `configs/demo.yaml`, ~1 min to render) | `python3 scripts/assemble_demo.py` | `results/videos/holdon_demo.mp4` (Drive: `results/demo_<date>/`) |
+| Demo video (parts of `configs/demo.yaml`, Track 2 v3; reuses the events cached by `compare_tracks.py --pipeline configs/pipeline_v3.yaml`, else fits the tracks first, ~10 min; ~30 s to render) | `python3 scripts/assemble_demo.py` (the earlier 95 s version: `--config configs/demo_v1.yaml`) | `results/videos/holdon_demo.mp4` (Drive: `results/demo_<date>/`) |
+| Report summary figures: pipeline diagram, three-track F1, Track 3 depth anchoring, Track 2 ablation (seconds, from the tables above) | `python3 scripts/make_report_figures.py` | `results/figures/report_*.png`, `results/figures/min_duration_sweep.png` (redrawn from its table) |
 | Score any run (all / hands / feet, route, occlusion, experience) | `python3 scripts/evaluate.py results/<track>/<run>/events_lopo.csv` | `metrics.md` next to the events file (`--out` to rename) |
 
 ## Kilter

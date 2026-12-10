@@ -74,6 +74,6 @@ Dataset quirks (`p2a` / `p2b` are one climber, an unparseable label row, a missi
 - The demo videos are written as MPEG-4 Part 2 (`mp4v`): OpenCV's H.264 path on Windows falls back to Media
   Foundation at ~50 Mbit/s. With `ffmpeg` on the PATH `scripts/make_demo.py` / `assemble_demo.py` re-encode to
   H.264 (needed for PowerPoint and browsers); otherwise play them in VLC or QuickTime. The delivered video,
-  `deliverables/demo/HoldOn_Demo.mp4` (`configs/demo.yaml`), is H.264 (CRF 20, 14 MB for 50 s).
+  `deliverables/demo/HoldOn_Demo.mp4` (`configs/demo.yaml`; also in `results/demo-v3_2026-12-08/` on the Drive), is H.264 (CRF 20, 14 MB for 50 s).
 - SMPL files (needed by WHAM) are licensed per person: whoever runs WHAM registers at smpl.is.tue.mpg.de.
   No other model needs an account; pose weights download automatically.
